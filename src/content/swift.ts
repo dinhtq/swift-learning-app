@@ -142,6 +142,194 @@ delete prices["banana"]`,
       ],
     },
     {
+      id: 'control-flow',
+      title: 'Control flow',
+      summary: '`if`, loops, ranges and the ternary — familiar, with a few stricter rules.',
+      minutes: 6,
+      blocks: [
+        {
+          kind: 'compare',
+          swift: `let score = 82
+
+// No parentheses needed; braces always required
+if score >= 90 {
+    print("A")
+} else if score >= 80 && score < 90 {
+    print("B")
+} else {
+    print("Keep going")
+}
+
+// Ternary
+let label = score >= 50 ? "pass" : "fail"
+
+// for-in over an array
+let fruits = ["apple", "banana", "pear"]
+for fruit in fruits {
+    print(fruit)
+}
+
+// Ranges: 1...3 includes 3, 0..<3 stops before 3
+for i in 1...3 { print(i) }          // 1 2 3
+for i in 0..<fruits.count { print(fruits[i]) }
+
+// Dictionaries loop as (key, value) pairs
+let prices = ["apple": 1, "banana": 2]
+for (name, price) in prices {
+    print("\\(name) costs \\(price)")
+}
+
+var n = 3
+while n > 0 { n -= 1 }`,
+          ts: `const score = 82
+
+if (score >= 90) {
+  console.log("A")
+} else if (score >= 80 && score < 90) {
+  console.log("B")
+} else {
+  console.log("Keep going")
+}
+
+const label = score >= 50 ? "pass" : "fail"
+
+const fruits = ["apple", "banana", "pear"]
+for (const fruit of fruits) {
+  console.log(fruit)
+}
+
+for (let i = 1; i <= 3; i++) console.log(i)
+for (let i = 0; i < fruits.length; i++) console.log(fruits[i])
+
+const prices = { apple: 1, banana: 2 }
+for (const [name, price] of Object.entries(prices)) {
+  console.log(\`\${name} costs \${price}\`)
+}
+
+let n = 3
+while (n > 0) { n -= 1 }`,
+          tsLang: 'typescript',
+          note: 'There is no C-style `for (;;)` loop and no `++` / `--` in Swift — use ranges and `+= 1`.',
+        },
+        {
+          kind: 'callout',
+          tone: 'warn',
+          title: 'No truthiness',
+          body: 'An `if` condition must be a real `Bool`. `if count { }` or `if name { }` won\'t compile — write `count > 0` or `!name.isEmpty`. Handling "maybe missing" values is what the Optionals lesson is for.',
+        },
+        {
+          kind: 'text',
+          body: 'Operators you\'ll use: `==` `!=` `<` `>` `<=` `>=`, `&&` `||` `!`, and `%` for remainder (`7 % 2 == 1`). Use `==` to compare strings and numbers — Swift\'s `===` is only for checking whether two class references are the same object.',
+        },
+        {
+          kind: 'quiz',
+          id: 'control-1',
+          question: 'How many times does `for i in 0..<3 { }` run?',
+          options: ['2', '3', '4', 'It doesn\'t compile'],
+          answer: 1,
+          explain: '`..<` is a half-open range: 0, 1, 2. The closed range `0...3` would include 3 and run 4 times.',
+        },
+        {
+          kind: 'exercise',
+          title: 'Loops warm-up',
+          steps: [
+            'Loop over `1...15` and print "Fizz" for multiples of 3, "Buzz" for multiples of 5, "FizzBuzz" for both, otherwise the number (use `%`).',
+            'Reuse your project → priority dictionary from the last lesson and print only the projects with priority above 2.',
+            'Set a `let status` with a ternary, then try `if 1 { }` and read the compiler error.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'functions',
+      title: 'Functions',
+      summary: 'Argument labels, return types and default values.',
+      minutes: 6,
+      blocks: [
+        {
+          kind: 'text',
+          body: 'Swift functions have **argument labels** — call sites read like sentences. Each parameter has an external label and an internal name; `_` drops the label.',
+        },
+        {
+          kind: 'compare',
+          swift: `// No return value
+func move(_ item: String, from source: Int, to destination: Int) {
+    print("\\(item): \\(source) → \\(destination)")
+}
+move("Card", from: 1, to: 3)
+
+// Return type goes after ->
+func add(_ a: Int, _ b: Int) -> Int {
+    return a + b
+}
+let sum = add(2, 3)           // 5
+
+// One name = label and parameter name
+func area(width: Double, height: Double) -> Double {
+    width * height             // single expression: implicit return
+}
+area(width: 2, height: 3)
+
+// Default values
+func greet(_ name: String, excited: Bool = false) -> String {
+    excited ? "Hi \\(name)!" : "Hi \\(name)."
+}
+greet("Ada")
+greet("Ada", excited: true)`,
+          ts: `function move(item: string, opts: { from: number; to: number }) {
+  console.log(\`\${item}: \${opts.from} → \${opts.to}\`)
+}
+move("Card", { from: 1, to: 3 })
+
+function add(a: number, b: number): number {
+  return a + b
+}
+const sum = add(2, 3)
+
+function area(opts: { width: number; height: number }) {
+  return opts.width * opts.height
+}
+area({ width: 2, height: 3 })
+
+function greet(name: string, excited = false): string {
+  return excited ? \`Hi \${name}!\` : \`Hi \${name}.\`
+}
+greet("Ada")
+greet("Ada", true)`,
+          tsLang: 'typescript',
+          note: 'Labels are part of the function\'s name: `move(_:from:to:)`. You can\'t reorder or omit them.',
+        },
+        {
+          kind: 'callout',
+          tone: 'tip',
+          title: 'return exits early',
+          body: '`return` leaves the function immediately, even from deep inside an `if`. The next lesson leans on this with `guard`, which only works inside a function (or another scope it can exit).',
+        },
+        {
+          kind: 'quiz',
+          id: 'closures-1',
+          question: 'Given `func send(_ msg: String, to user: String)`, which call is valid?',
+          options: [
+            'send(msg: "hi", user: "ada")',
+            'send("hi", to: "ada")',
+            'send("hi", "ada")',
+            'send(to: "ada", "hi")',
+          ],
+          answer: 1,
+          explain: '`_` removes the first label; the second parameter\'s external label is `to`. Labels must appear in order.',
+        },
+        {
+          kind: 'exercise',
+          title: 'Write some functions',
+          steps: [
+            'Write `func schedule(_ title: String, on day: String, at hour: Int)` that prints a sentence, and call it.',
+            'Write `func isWeekend(_ day: String) -> Bool` and use it in an `if`.',
+            'Give `hour` a default of 9 and call `schedule` both with and without it.',
+          ],
+        },
+      ],
+    },
+    {
       id: 'optionals',
       title: 'Optionals',
       summary: 'The big idea: nothing is silently null.',
@@ -169,8 +357,9 @@ func greet(_ nickname: String?) {
 // 3. default value
 let display = nickname ?? "Anonymous"
 
-// 4. optional chaining
-let count = user?.profile?.tags.count
+// 4. optional chaining — .first is nil for an empty array
+let tags = ["swift", "ios"]
+let first = tags.first?.uppercased()   // String?
 
 // 5. force unwrap — crashes if nil
 let risky = nickname!`,
@@ -191,12 +380,17 @@ function greet(nickname?: string) {
 const display = nickname ?? "Anonymous"
 
 // 4. optional chaining
-const count = user?.profile?.tags.length
+const tags = ["swift", "ios"]
+const first = tags[0]?.toUpperCase()
 
 // 5. non-null assertion — lies to compiler
 const risky = nickname!`,
           tsLang: 'typescript',
           note: 'Big difference: TS `!` just silences the compiler. Swift `!` actually **crashes** your app at runtime if the value is nil.',
+        },
+        {
+          kind: 'text',
+          body: 'Lots of APIs hand you optionals because they can fail or come up empty: `Int("42")` is `Int?` (the text might not be a number), `array.first` is `Element?`, and dictionary lookups are `Value?`.',
         },
         {
           kind: 'callout',
@@ -222,7 +416,7 @@ const risky = nickname!`,
           title: 'Unwrap four ways',
           steps: [
             'Write `func findUser(id: Int) -> String?` returning a name for id 1 and nil otherwise.',
-            'Call it and handle the result with `if let`, then `guard let`, then `??`.',
+            'Call it and handle the result with `if let`, then `??`. For `guard let`, write a small function like `func welcome(id: Int)` — `guard` needs a function to `return` from.',
             'Use `Int("42")` (which returns `Int?`) and unwrap it safely.',
           ],
           starter: `func findUser(id: Int) -> String? {
@@ -252,7 +446,12 @@ var b = a          // copy
 b.x = 10
 print(a.x)         // 0  ← a is untouched
 
-class Counter { var value = 0 }
+class Counter {
+    var value: Int
+    init(value: Int = 0) {   // classes write their own init
+        self.value = value
+    }
+}
 
 let c1 = Counter()
 let c2 = c1        // same instance
@@ -264,6 +463,9 @@ print(c1.value)    // 10 ← shared`,
           swift: `struct User {
     let id: Int
     var name: String
+
+    // computed property — no storage, recalculated on access
+    var greeting: String { "Hi, \\(name)" }
 
     // methods that change a struct must be 'mutating'
     mutating func rename(to newName: String) {
@@ -278,6 +480,7 @@ u.rename(to: "Grace")`,
   readonly id: number
   name: string
 }
+const greeting = (u: User) => \`Hi, \${u.name}\`
 
 // Immutable-update style you'd use in React
 const u: User = { id: 1, name: "Ada" }
@@ -314,7 +517,7 @@ const renamed = { ...u, name: "Grace" }`,
           kind: 'exercise',
           title: 'See the difference',
           steps: [
-            'Write a `struct Task { var title: String; var done: Bool }` and a `class TaskRef` with the same fields.',
+            'Write a `struct Todo { var title: String; var done: Bool }` and a `class TodoRef` with the same fields (it needs an `init`, like `Counter` above).',
             'Copy each into a second variable, mutate the copy, and print both originals.',
             'Add a `mutating func toggle()` to the struct. Try calling it on a `let` instance and read the error.',
           ],
@@ -333,7 +536,7 @@ const renamed = { ...u, name: "Grace" }`,
     case idle
     case loading
     case loaded([String])
-    case failed(Error)
+    case failed(String)
 }
 
 func describe(_ state: LoadState) -> String {
@@ -342,15 +545,15 @@ func describe(_ state: LoadState) -> String {
         return "Waiting…"
     case .loaded(let items):
         return "\\(items.count) items"
-    case .failed(let error):
-        return error.localizedDescription
+    case .failed(let message):
+        return "Error: \\(message)"
     }   // must be exhaustive — no default needed
 }`,
           ts: `type LoadState =
   | { kind: "idle" }
   | { kind: "loading" }
   | { kind: "loaded"; items: string[] }
-  | { kind: "failed"; error: Error }
+  | { kind: "failed"; message: string }
 
 function describe(state: LoadState): string {
   switch (state.kind) {
@@ -360,7 +563,7 @@ function describe(state: LoadState): string {
     case "loaded":
       return \`\${state.items.length} items\`
     case "failed":
-      return state.error.message
+      return \`Error: \${state.message}\`
   }
 }`,
           tsLang: 'typescript',
@@ -382,7 +585,9 @@ function describe(state: LoadState): string {
     }
 }
 
-Priority.allCases.map(\\.label)   // ["Low", "Medium", "High"]
+for p in Priority.allCases {     // CaseIterable gives you allCases
+    print(p.label)               // Low, Medium, High
+}
 Priority(rawValue: 3)            // Optional(.high)`,
         },
         {
@@ -405,6 +610,76 @@ Priority(rawValue: 3)            // Optional(.high)`,
             'Create `enum ScreenState` with `idle`, `loading`, `loaded([String])`, `empty`, `failed(String)`.',
             'Write a `switch` that returns a user-facing message for each case.',
             'Add a new case and watch the compiler flag the switch.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'errors',
+      title: 'Error handling',
+      summary: '`throws`, `try`, `do/catch` — errors you can\'t ignore.',
+      minutes: 5,
+      blocks: [
+        {
+          kind: 'compare',
+          swift: `enum APIError: Error {
+    case badStatus(Int)
+    case emptyBody
+}
+
+func load() throws -> String {
+    throw APIError.badStatus(500)
+}
+
+do {
+    let data = try load()
+} catch APIError.badStatus(let code) {
+    print("Server said \\(code)")
+} catch {
+    print("Other: \\(error)")   // implicit 'error'
+}
+
+let maybe = try? load()   // String? — nil on error
+let sure  = try! load()   // crash on error`,
+          ts: `class APIError extends Error {
+  constructor(public status: number) { super() }
+}
+
+function load(): string {
+  throw new APIError(500)
+}
+
+try {
+  const data = load()
+} catch (e) {
+  if (e instanceof APIError) {
+    console.log(\`Server said \${e.status}\`)
+  } else {
+    console.log("Other", e)
+  }
+}`,
+          tsLang: 'typescript',
+          note: 'In Swift, a throwing call **must** be marked with `try`, so errors are visible at every call site. TS lets you forget.',
+        },
+        {
+          kind: 'text',
+          body: '`enum APIError: Error` uses the same colon syntax as `enum Priority: Int` — here it marks the enum as something you can `throw`. (`Error` is a *protocol*; the next lesson explains those properly.)',
+        },
+        {
+          kind: 'quiz',
+          id: 'errors-1',
+          question: 'What type does `try? load()` produce if `load()` returns `String`?',
+          options: ['String', 'String?', 'Result<String, Error>', 'Error?'],
+          answer: 1,
+          explain: '`try?` converts a thrown error into nil, so the result becomes optional.',
+        },
+        {
+          kind: 'exercise',
+          title: 'Throw and catch',
+          steps: [
+            'Define an `enum ValidationError: Error` with two cases, one carrying a `String`.',
+            'Write `func validate(email: String) throws` that throws for empty or missing "@" (`email.isEmpty`, `email.contains("@")`).',
+            'Call it three ways: `do/catch`, `try?`, and see what `try!` does on bad input.',
           ],
         },
       ],
@@ -491,7 +766,7 @@ let repos = try decoder.decode([Repo].self, from: data)`,
           title: 'Decode some JSON',
           steps: [
             'In a Playground, paste a JSON string of 2–3 objects with snake_case keys.',
-            'Define a `Codable` struct and decode with `.convertFromSnakeCase`.',
+            'Define a `Codable` struct and decode with `.convertFromSnakeCase` — `decode` throws, so use `try` inside `do/catch`.',
             'Write an `extension` on your struct with a computed `displayName`.',
           ],
           starter: `let json = """
@@ -502,60 +777,70 @@ let repos = try decoder.decode([Repo].self, from: data)`,
     },
     {
       id: 'functions-closures',
-      title: 'Functions & closures',
-      summary: 'Argument labels, trailing closures, and why SwiftUI looks the way it does.',
+      title: 'Closures',
+      summary: 'Functions as values, trailing closures, and why SwiftUI looks the way it does.',
       minutes: 7,
       blocks: [
         {
           kind: 'text',
-          body: 'Swift functions have **argument labels** — call sites read like sentences. Each parameter has an external label and an internal name; `_` drops the label.',
+          body: 'A **closure** is an inline function — Swift\'s arrow function. Function types are written `(Input) -> Output`, so a parameter that takes a callback looks like `completion: (Bool) -> Void`.',
         },
         {
           kind: 'compare',
-          swift: `func move(_ item: String, from source: Int, to destination: Int) {
-    print("\\(item): \\(source) → \\(destination)")
-}
-move("Card", from: 1, to: 3)
-
-// Default values
-func greet(_ name: String, excited: Bool = false) -> String {
-    excited ? "Hi \\(name)!" : "Hi \\(name)."
-}`,
-          ts: `function move(item: string, opts: { from: number; to: number }) {
-  console.log(\`\${item}: \${opts.from} → \${opts.to}\`)
-}
-move("Card", { from: 1, to: 3 })
-
-function greet(name: string, excited = false): string {
-  return excited ? \`Hi \${name}!\` : \`Hi \${name}.\`
-}`,
-          tsLang: 'typescript',
-          note: 'Labels are part of the function\'s name: `move(_:from:to:)`. You can\'t reorder or omit them.',
-        },
-        {
-          kind: 'compare',
-          swift: `let numbers = [1, 2, 3, 4]
+          swift: `struct Person { let name: String; let age: Int }
+let people = [Person(name: "Ada", age: 36),
+              Person(name: "Grace", age: 85)]
+let numbers = [1, 2, 3, 4]
 
 let doubled = numbers.map { $0 * 2 }
 let evens = numbers.filter { n in n % 2 == 0 }
 let total = numbers.reduce(0, +)
-let names = users.map(\\.name)       // key path
-
-// Trailing closure: last closure arg goes outside ()
-Button("Save") {
-    save()
-}`,
-          ts: `const numbers = [1, 2, 3, 4]
+let names = people.map(\\.name)        // key path
+let oldest = people.sorted(by: { $0.age > $1.age })
+let byName = people.sorted { $0.name < $1.name }`,
+          ts: `type Person = { name: string; age: number }
+const people: Person[] = [{ name: "Ada", age: 36 },
+                          { name: "Grace", age: 85 }]
+const numbers = [1, 2, 3, 4]
 
 const doubled = numbers.map(n => n * 2)
 const evens = numbers.filter(n => n % 2 === 0)
 const total = numbers.reduce((a, b) => a + b, 0)
-const names = users.map(u => u.name)
+const names = people.map(p => p.name)
+const oldest = [...people].sort((a, b) => b.age - a.age)
+const byName = [...people].sort((a, b) =>
+  a.name.localeCompare(b.name))`,
+          tsLang: 'typescript',
+          note: '`$0`, `$1` are shorthand argument names. `\\.name` is a **key path**, shorthand for `{ $0.name }`. `sorted` returns a new array (Arrays are values, remember).',
+        },
+        {
+          kind: 'compare',
+          swift: `// A function that takes a closure parameter
+func loadSettings(completion: (Bool) -> Void) {
+    let ok = true
+    completion(ok)
+}
 
-// JSX equivalent
-<button onClick={() => save()}>Save</button>`,
-          tsLang: 'tsx',
-          note: '`$0`, `$1` are shorthand argument names. Trailing closures are why SwiftUI code reads like a DSL.',
+// Full syntax
+loadSettings(completion: { ok in print(ok) })
+
+// Trailing closure: last closure arg goes outside ()
+loadSettings { ok in
+    print(ok ? "Loaded" : "Failed")
+}`,
+          ts: `function loadSettings(completion: (ok: boolean) => void) {
+  const ok = true
+  completion(ok)
+}
+
+loadSettings((ok) => console.log(ok))
+
+// TS has no trailing-closure syntax
+loadSettings((ok) => {
+  console.log(ok ? "Loaded" : "Failed")
+})`,
+          tsLang: 'typescript',
+          note: 'Trailing closures are why SwiftUI reads like a DSL: `Button("Save") { save() }` is just a function call whose last argument is a closure.',
         },
         {
           kind: 'callout',
@@ -565,90 +850,19 @@ const names = users.map(u => u.name)
         },
         {
           kind: 'quiz',
-          id: 'closures-1',
-          question: 'Given `func send(_ msg: String, to user: String)`, which call is valid?',
-          options: [
-            'send(msg: "hi", user: "ada")',
-            'send("hi", to: "ada")',
-            'send("hi", "ada")',
-            'send(to: "ada", "hi")',
-          ],
+          id: 'closures-2',
+          question: 'What does `[3, 1, 2].sorted { $0 > $1 }` return?',
+          options: ['[1, 2, 3]', '[3, 2, 1]', '[3, 1, 2]', 'A compile error'],
           answer: 1,
-          explain: '`_` removes the first label; the second parameter\'s external label is `to`. Labels must appear in order.',
+          explain: '`$0 > $1` means "the larger one goes first", so the result is descending. It\'s a trailing closure passed to `sorted(by:)`.',
         },
         {
           kind: 'exercise',
-          title: 'Labels and higher-order functions',
+          title: 'Higher-order functions',
           steps: [
-            'Write `func schedule(_ title: String, on day: String, at hour: Int)` and call it.',
-            'Given an array of task structs, use `filter`, `map`, and `sorted(by:)` to list open task titles alphabetically.',
-            'Write a function that takes a closure parameter `completion: (Bool) -> Void` and call it with a trailing closure.',
-          ],
-        },
-      ],
-    },
-    {
-      id: 'errors',
-      title: 'Error handling',
-      summary: '`throws`, `try`, `do/catch` — errors you can\'t ignore.',
-      minutes: 5,
-      blocks: [
-        {
-          kind: 'compare',
-          swift: `enum APIError: Error {
-    case badStatus(Int)
-    case emptyBody
-}
-
-func load() throws -> Data {
-    throw APIError.badStatus(500)
-}
-
-do {
-    let data = try load()
-} catch APIError.badStatus(let code) {
-    print("Server said \\(code)")
-} catch {
-    print("Other: \\(error)")   // implicit 'error'
-}
-
-let maybe = try? load()   // Data? — nil on error
-let sure  = try! load()   // crash on error`,
-          ts: `class APIError extends Error {
-  constructor(public status: number) { super() }
-}
-
-function load(): Uint8Array {
-  throw new APIError(500)
-}
-
-try {
-  const data = load()
-} catch (e) {
-  if (e instanceof APIError) {
-    console.log(\`Server said \${e.status}\`)
-  } else {
-    console.log("Other", e)
-  }
-}`,
-          tsLang: 'typescript',
-          note: 'In Swift, a throwing call **must** be marked with `try`, so errors are visible at every call site. TS lets you forget.',
-        },
-        {
-          kind: 'quiz',
-          id: 'errors-1',
-          question: 'What type does `try? load()` produce if `load()` returns `Data`?',
-          options: ['Data', 'Data?', 'Result<Data, Error>', 'Error?'],
-          answer: 1,
-          explain: '`try?` converts a thrown error into nil, so the result becomes optional.',
-        },
-        {
-          kind: 'exercise',
-          title: 'Throw and catch',
-          steps: [
-            'Define an `enum ValidationError: Error` with two cases, one carrying a `String`.',
-            'Write `func validate(email: String) throws` that throws for empty or missing "@".',
-            'Call it three ways: `do/catch`, `try?`, and see what `try!` does on bad input.',
+            'Make an array of 4–5 `Todo` structs (from the Structs lesson) with a mix of `done` values.',
+            'Use `filter`, `map`, and `sorted(by:)` to get the titles of the open todos alphabetically.',
+            'Write `func runJob(completion: (Bool) -> Void)` and call it with a trailing closure that prints the result.',
           ],
         },
       ],
@@ -742,7 +956,7 @@ final class FeedModel {
           kind: 'exercise',
           title: 'Fetch real data',
           steps: [
-            'Write an `async throws` function that fetches `https://api.github.com/users/apple/repos` and decodes it.',
+            'Write an `async throws` function that fetches `https://api.github.com/users/apple/repos` and decodes it into a `Codable` struct with just the fields you need (e.g. `id`, `name`).',
             'Call it inside `Task { }` in a Playground and print the repo names.',
             'Use `async let` to fetch two different users in parallel.',
           ],

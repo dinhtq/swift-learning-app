@@ -140,6 +140,31 @@ function ResetButton({ setCount }:
           ],
         },
         {
+          kind: 'code',
+          lang: 'swift',
+          caption: 'Form controls all take bindings',
+          code: `struct SettingsView: View {
+    @State private var name = ""
+    @State private var notifications = true
+    @State private var volume = 0.5
+    @State private var theme = "System"
+    @State private var reminder = Date.now
+
+    var body: some View {
+        Form {                                   // grouped settings-style list
+            TextField("Name", text: $name)
+            Toggle("Notifications", isOn: $notifications)
+            Slider(value: $volume, in: 0...1)
+            Picker("Theme", selection: $theme) {
+                // ForEach is .map for views; id: \\.self uses the string as its id
+                ForEach(["System", "Light", "Dark"], id: \\.self) { Text($0) }
+            }
+            DatePicker("Reminder", selection: $reminder)
+        }
+    }
+}`,
+        },
+        {
           kind: 'quiz',
           id: 'state-1',
           question: 'A `TextField` needs to edit a parent\'s `@State var query`. What do you pass?',
@@ -166,11 +191,19 @@ function ResetButton({ setCount }:
       blocks: [
         {
           kind: 'compare',
-          swift: `@Observable
-final class TaskStore {
+          swift: `struct TaskItem: Identifiable {
+    let id = UUID()            // unique id so List can diff rows
+    var title: String
+}
+
+@Observable
+final class TaskStore {        // final = can't be subclassed
     var tasks: [TaskItem] = []
     func add(_ title: String) {
         tasks.append(TaskItem(title: title))
+    }
+    func remove(_ item: TaskItem) {
+        tasks.removeAll { $0.id == item.id }
     }
 }
 
@@ -195,7 +228,10 @@ struct TaskListView: View {
 const useTaskStore = create<TaskState>(set => ({
   tasks: [],
   add: (title) => set(s => ({
-    tasks: [...s.tasks, { title }],
+    tasks: [...s.tasks, { id: crypto.randomUUID(), title }],
+  })),
+  remove: (id) => set(s => ({
+    tasks: s.tasks.filter(t => t.id !== id),
   })),
 }))
 
@@ -345,6 +381,44 @@ struct ContactsView: View {
         }
     }
 }`,
+        },
+        {
+          kind: 'code',
+          lang: 'swift',
+          caption: 'Swipe-to-delete and loading states',
+          code: `enum LoadState { case loading, loaded, failed(String) }
+
+struct ContactListView: View {
+    @State private var state = LoadState.loading
+    @State private var contacts: [Contact] = []
+
+    var body: some View {
+        Group {                       // invisible wrapper for the switch
+            switch state {
+            case .loading:
+                ProgressView()        // system spinner
+            case .failed(let message):
+                ContentUnavailableView(message, systemImage: "wifi.slash")
+            case .loaded:
+                List {
+                    ForEach(contacts) { Text($0.name) }
+                        .onDelete { contacts.remove(atOffsets: $0) }
+                }
+            }
+        }
+        .task { await load() }        // runs on appear, cancels on disappear
+    }
+
+    func load() async {
+        // fetch + decode, then:
+        contacts = [Contact(name: "Ada"), Contact(name: "Grace")]
+        state = .loaded
+    }
+}`,
+        },
+        {
+          kind: 'text',
+          body: '`.onDelete` attaches to a `ForEach` inside a `List` (not to the `List` itself) and gives you the swiped row offsets.',
         },
         {
           kind: 'code',

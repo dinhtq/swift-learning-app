@@ -104,6 +104,30 @@ struct OtiApp: App {
           ],
         },
         {
+          kind: 'code',
+          lang: 'swift',
+          caption: 'A simple save/load with Codable (TaskItem must conform to Codable)',
+          code: `extension TaskStore {
+    private var fileURL: URL {
+        URL.documentsDirectory.appending(path: "tasks.json")
+    }
+
+    func save() {
+        guard let data = try? JSONEncoder().encode(tasks) else { return }
+        try? data.write(to: fileURL)
+    }
+
+    func load() {
+        guard let data = try? Data(contentsOf: fileURL) else { return }
+        tasks = (try? JSONDecoder().decode([TaskItem].self, from: data)) ?? []
+    }
+}`,
+        },
+        {
+          kind: 'text',
+          body: 'For larger apps, **SwiftData** gives you a real persistent store with queries — worth exploring after this guide, but not covered here.',
+        },
+        {
           kind: 'callout',
           tone: 'info',
           title: 'Web analogy',
@@ -266,6 +290,33 @@ struct OtiApp: App {
           ],
         },
         {
+          kind: 'code',
+          lang: 'swift',
+          caption: 'Stock search, toolbar and keyboard shortcuts',
+          code: `struct NotesView: View {
+    @State private var query = ""
+    @State private var notes = ["Groceries", "Demo script"]
+
+    var filtered: [String] {
+        query.isEmpty ? notes : notes.filter { $0.contains(query) }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List(filtered, id: \\.self) { Text($0) }
+                .navigationTitle("Notes")
+                .searchable(text: $query)          // system search bar
+                .toolbar {
+                    Button("Add", systemImage: "plus") {
+                        notes.append("New note")
+                    }
+                    .keyboardShortcut("n")         // ⌘N with a keyboard
+                }
+        }
+    }
+}`,
+        },
+        {
           kind: 'callout',
           tone: 'tip',
           title: 'From sketch to SwiftUI',
@@ -305,7 +356,7 @@ export const capstoneModule: Module = {
           steps: [
             '`struct Item: Identifiable, Codable, Hashable` with an `enum Status` (Structs, Enums, Protocols).',
             '`@Observable` store held in `@State` at the App level and injected via `.environment` (Observable).',
-            'Render items in a `List` with swipe-to-delete (`.onDelete`).',
+            'Render items in a `List` + `ForEach` with swipe-to-delete via `.onDelete` (Navigation).',
           ],
         },
         {
@@ -313,7 +364,7 @@ export const capstoneModule: Module = {
           title: 'Milestone 2 — Adaptive navigation',
           steps: [
             'Wrap in `NavigationSplitView` with a sidebar of statuses and a detail editor (Navigation).',
-            'Detail view uses `@Bindable` to edit an item with `TextField`, `Picker`, `DatePicker` (State).',
+            'Detail view uses `@Bindable` to edit an item with `TextField`, `Picker`, `DatePicker` (State, Observable).',
             'Run on iPhone, iPad and Mac. Fix any layout issues with size classes (One stack).',
           ],
         },
@@ -322,8 +373,8 @@ export const capstoneModule: Module = {
           title: 'Milestone 3 — Data & async',
           steps: [
             'Load seed data from a JSON endpoint with `async throws` + `Codable` in `.task` (Concurrency, Errors).',
-            'Show a `ProgressView` / `ContentUnavailableView` based on a `LoadState` enum (Enums).',
-            'Persist locally — save on `.background` or adopt SwiftData (Lifecycle).',
+            'Show a `ProgressView` / `ContentUnavailableView` based on a `LoadState` enum (Enums, Navigation).',
+            'Persist locally with a Codable `save()` / `load()`, saving when `scenePhase` hits `.background` (Lifecycle). SwiftData is a stretch goal beyond this guide.',
           ],
         },
         {

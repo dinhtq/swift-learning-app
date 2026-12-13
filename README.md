@@ -24,13 +24,13 @@
   ┌───────────┐     ┌───────────┐     ┌───────────┐     ┌───────────┐
   │    M1     │     │    M2     │     │    M3     │     │    M4     │
   │   Swift   │ ──▶ │  SwiftUI  │ ──▶ │ Platform  │ ──▶ │ Capstone  │
-  │ 9 lessons │     │ 5 lessons │     │ 6 lessons │     │ 1 lesson  │
+  │11 lessons │     │ 5 lessons │     │ 6 lessons │     │ 1 lesson  │
   └───────────┘     └───────────┘     └───────────┘     └───────────┘
 ```
 
 | | Module | You'll cover |
 |---|---|---|
-| **M1** | Swift, the language | Types, optionals, structs vs classes, enums, protocols, closures, errors, concurrency |
+| **M1** | Swift, the language | Types, control flow, functions, optionals, structs vs classes, enums, errors, protocols, closures, concurrency |
 | **M2** | SwiftUI, the UI model | Views, `@State` & `@Binding`, `@Observable`, layout, lists & navigation |
 | **M3** | Apple's platform model | App lifecycle, sandbox, signing, tooling, design |
 | **M4** | Capstone path | A build plan for a demo-ready app |
