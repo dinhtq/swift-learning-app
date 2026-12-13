@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { allLessons, allQuizIds, modules } from './content'
 import { LessonView } from './components/LessonView'
+import { SidebarRail } from './components/SidebarRail'
 import './App.css'
 
 const STORE_KEY = 'swift-guide:v1'
@@ -9,6 +10,7 @@ interface Progress {
   completed: string[]
   quiz: Record<string, number>
   theme?: 'light' | 'dark'
+  navCollapsed?: boolean
 }
 
 function loadProgress(): Progress {
@@ -100,8 +102,11 @@ export default function App() {
     })
 
   const reset = () => {
-    if (window.confirm('Reset all progress and quiz answers?')) setProgress((p) => ({ completed: [], quiz: {}, theme: p.theme }))
+    if (window.confirm('Reset all progress and quiz answers?')) setProgress((p) => ({ completed: [], quiz: {}, theme: p.theme, navCollapsed: p.navCollapsed }))
   }
+
+  const collapsed = progress.navCollapsed ?? false
+  const setCollapsed = (navCollapsed: boolean) => setProgress((p) => ({ ...p, navCollapsed }))
 
   return (
     <div className="app">
@@ -131,7 +136,13 @@ export default function App() {
       </header>
 
       <div className="layout">
-        <nav className={`sidebar ${navOpen ? 'open' : ''}`}>
+        {collapsed && (
+          <SidebarRail currentId={currentId} completed={completedSet} go={go} expand={() => setCollapsed(false)} />
+        )}
+        <nav className={`sidebar ${navOpen ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`}>
+          <button className="collapse-btn" onClick={() => setCollapsed(true)}>
+            « Collapse
+          </button>
           {modules.map((m, mi) => {
             const done = m.lessons.filter((l) => completedSet.has(l.id)).length
             return (
