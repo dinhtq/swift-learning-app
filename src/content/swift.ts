@@ -13,7 +13,7 @@ export const swiftModule: Module = {
       blocks: [
         {
           kind: 'text',
-          body: 'Each lesson pairs **Swift** with the **TypeScript/React** you already know, then ends with a quick check and an exercise to run in Xcode. Progress is saved in your browser.',
+          body: 'Each lesson pairs **Swift** with the **TypeScript/React** you already know — with a **Go** version a click away on the language lessons — then ends with a quick check and an exercise to run in Xcode. Progress is saved in your browser.',
         },
         {
           kind: 'list',
@@ -67,6 +67,17 @@ const unique = new Set<string>(["x", "y"])
 
 console.log(\`Hello, \${name}! Count: \${count}\`)`,
           tsLang: 'typescript',
+          go: `const name = "Json"  // compile-time constants only
+count := 0           // short declaration, mutable
+count++
+
+var ids []int        // explicit type
+scores := map[string]int{"a": 1}
+unique := map[string]struct{}{"x": {}, "y": {}} // no Set type
+
+// Formatted printing
+fmt.Printf("Hello, %s! Count: %d\\n", name, count)`,
+          goNote: 'Go\'s `const` only works for compile-time values (numbers, strings), so most Go variables are mutable — there\'s no runtime `let`. `:=` declares and infers the type. Like Swift, Go has **no implicit numeric conversion**: `float64(apples) * price`.',
           note: 'Swift `let` ≈ TS `const`; Swift `var` ≈ TS `let`. Note the naming flip.',
         },
         {
@@ -119,6 +130,20 @@ prices["apple"]           // 1 — TS doesn't force
 prices["kiwi"] = 3
 delete prices["banana"]`,
           tsLang: 'typescript',
+          go: `// Slice literal
+fruits := []string{"apple", "banana", "pear"}
+fruits = append(fruits, "kiwi")
+first := fruits[0]       // "apple"
+n := len(fruits)         // 4
+
+// Map literal
+prices := map[string]int{"apple": 1, "banana": 2}
+p, ok := prices["apple"] // 1, true — "comma ok" tells
+                         // you whether the key existed
+missing := prices["fig"] // 0 — the zero value, not nil
+prices["kiwi"] = 3
+delete(prices, "banana")`,
+          goNote: 'A missing map key gives you the type\'s **zero value** (`0`, `""`), not nil. The two-value `v, ok := m[k]` form is Go\'s answer to Swift\'s optional lookup.',
           note: 'Dictionary lookups return an **optional** (`Int?`, not `Int`) — Swift can\'t guarantee the key exists, so it hands you back something you have to unwrap, same idea as the Optionals lesson.',
         },
         {
@@ -209,6 +234,47 @@ for (const [name, price] of Object.entries(prices)) {
 let n = 3
 while (n > 0) { n -= 1 }`,
           tsLang: 'typescript',
+          go: `score := 82
+
+// No parentheses; braces always required
+if score >= 90 {
+    fmt.Println("A")
+} else if score >= 80 && score < 90 {
+    fmt.Println("B")
+} else {
+    fmt.Println("Keep going")
+}
+
+// No ternary operator in Go
+label := "fail"
+if score >= 50 {
+    label = "pass"
+}
+
+fruits := []string{"apple", "banana", "pear"}
+for _, fruit := range fruits {
+    fmt.Println(fruit)
+}
+
+// Go 1.22+: range over an int (0, 1, 2)
+for i := range 3 {
+    fmt.Println(i + 1) // 1 2 3
+}
+for i := 0; i < len(fruits); i++ {
+    fmt.Println(fruits[i])
+}
+
+prices := map[string]int{"apple": 1, "banana": 2}
+for name, price := range prices {
+    fmt.Printf("%s costs %d\\n", name, price)
+}
+
+// 'for' is Go's only loop — this is a while
+n := 3
+for n > 0 {
+    n--
+}`,
+          goNote: 'Go sits close to Swift here: no parentheses, mandatory braces, and **no truthiness** (conditions must be `bool`). The differences: no ternary, and `for` is the only loop keyword.',
           note: 'There is no C-style `for (;;)` loop and no `++` / `--` in Swift — use ranges and `+= 1`.',
         },
         {
@@ -297,6 +363,40 @@ function greet(name: string, excited = false): string {
 greet("Ada")
 greet("Ada", true)`,
           tsLang: 'typescript',
+          go: `// No argument labels — arguments are positional
+func move(item string, from, to int) {
+    fmt.Printf("%s: %d → %d\\n", item, from, to)
+}
+move("Card", 1, 3)
+
+// Return type goes after the parameters
+func add(a, b int) int {
+    return a + b
+}
+sum := add(2, 3) // 5
+
+func area(width, height float64) float64 {
+    return width * height // return is always explicit
+}
+area(2, 3)
+
+// No default values — pass everything,
+// or use an options struct
+func greet(name string, excited bool) string {
+    if excited {
+        return "Hi " + name + "!"
+    }
+    return "Hi " + name + "."
+}
+greet("Ada", false)
+greet("Ada", true)
+
+// Go's signature feature: multiple return values
+func divmod(a, b int) (int, int) {
+    return a / b, a % b
+}
+q, r := divmod(7, 2) // 3, 1`,
+          goNote: 'Go has neither argument labels nor default parameter values. In exchange, functions can return **multiple values** — which is how Go returns errors (see Error handling).',
           note: 'Labels are part of the function\'s name: `move(_:from:to:)`. You can\'t reorder or omit them.',
         },
         {
@@ -386,6 +486,38 @@ const first = tags[0]?.toUpperCase()
 // 5. non-null assertion — lies to compiler
 const risky = nickname!`,
           tsLang: 'typescript',
+          go: `// No optional type: a pointer can be nil
+var nickname *string = nil
+
+// 1. nil check
+if nickname != nil {
+    fmt.Println("Hi " + *nickname)
+}
+
+// 2. early return (very idiomatic)
+func greet(nickname *string) {
+    if nickname == nil {
+        return
+    }
+    fmt.Println(strings.ToUpper(*nickname))
+}
+
+// 3. default value — no ?? operator
+display := "Anonymous"
+if nickname != nil {
+    display = *nickname
+}
+
+// 4. no optional chaining — check first
+tags := []string{"swift", "ios"}
+first := ""
+if len(tags) > 0 {
+    first = strings.ToUpper(tags[0])
+}
+
+// 5. dereferencing nil — panics at runtime
+risky := *nickname`,
+          goNote: 'Go has no optionals, and the compiler **won\'t force** a nil check — dereferencing a nil pointer panics, just like Swift\'s `!`. Many Go APIs avoid nil entirely by returning zero values (`""`, `0`) or a `value, ok` pair.',
           note: 'Big difference: TS `!` just silences the compiler. Swift `!` actually **crashes** your app at runtime if the value is nil.',
         },
         {
@@ -486,6 +618,29 @@ const greeting = (u: User) => \`Hi, \${u.name}\`
 const u: User = { id: 1, name: "Ada" }
 const renamed = { ...u, name: "Grace" }`,
           tsLang: 'typescript',
+          go: `type User struct {
+    ID   int    // no 'let' fields — all mutable
+    Name string
+}
+
+// Computed property → a method
+func (u User) Greeting() string {
+    return "Hi, " + u.Name
+}
+
+// Pointer receiver ≈ Swift's 'mutating'
+func (u *User) Rename(newName string) {
+    u.Name = newName
+}
+
+// Struct literal — no initializer needed
+u := User{ID: 1, Name: "Ada"}
+u.Rename("Grace")
+
+// Structs are values: assignment copies
+v := u
+v.Name = "Linus" // u.Name is still "Grace"`,
+          goNote: 'Go structs are **value types** like Swift\'s, and a pointer receiver (`*User`) plays the role of `mutating`. What Go lacks is per-field immutability. Capitalized names (`Name`, `Rename`) are exported, i.e. public.',
           note: 'Structs give you the immutable-update safety you emulate with spreads in React — enforced by the language.',
         },
         {
@@ -567,6 +722,32 @@ function describe(state: LoadState): string {
   }
 }`,
           tsLang: 'typescript',
+          go: `// No enums with payloads — model it as an
+// interface plus one struct per case
+type LoadState interface{ isLoadState() }
+
+type Idle struct{}
+type Loading struct{}
+type Loaded struct{ Items []string }
+type Failed struct{ Message string }
+
+func (Idle) isLoadState()    {}
+func (Loading) isLoadState() {}
+func (Loaded) isLoadState()  {}
+func (Failed) isLoadState()  {}
+
+func describe(state LoadState) string {
+    switch s := state.(type) {
+    case Idle, Loading:
+        return "Waiting…"
+    case Loaded:
+        return fmt.Sprintf("%d items", len(s.Items))
+    case Failed:
+        return "Error: " + s.Message
+    }
+    return "" // not checked for exhaustiveness
+}`,
+          goNote: 'Go\'s `switch` doesn\'t fall through either, but Go has **no sum types**: a type switch isn\'t checked for exhaustiveness, so a forgotten case still compiles. Simple payload-free enums are written as `const` + `iota`.',
           note: 'Same idea as discriminated unions, but first-class. Swift `switch` must cover every case and does **not** fall through.',
         },
         {
@@ -659,6 +840,31 @@ try {
   }
 }`,
           tsLang: 'typescript',
+          go: `type APIError struct{ Status int }
+
+func (e *APIError) Error() string {
+    return fmt.Sprintf("bad status %d", e.Status)
+}
+
+var ErrEmptyBody = errors.New("empty body")
+
+// Errors are ordinary return values
+func load() (string, error) {
+    return "", &APIError{Status: 500}
+}
+
+data, err := load()
+var apiErr *APIError
+if errors.As(err, &apiErr) {
+    fmt.Println("Server said", apiErr.Status)
+} else if err != nil {
+    fmt.Println("Other:", err)
+}
+
+// No try?/try! — but you CAN discard
+// the error with _, which is how bugs slip in
+maybe, _ := load()`,
+          goNote: 'Go has no exceptions: an error is the last return value, and `if err != nil` is Go\'s `catch`. Like Swift\'s `try`, that keeps failures visible at the call site — but Go lets you ignore one with `_`.',
           note: 'In Swift, a throwing call **must** be marked with `try`, so errors are visible at every call site. TS lets you forget.',
         },
         {
@@ -727,6 +933,29 @@ const isEven = (n: number) => n % 2 === 0
 // Default implementations: abstract class
 // or a mixin`,
           tsLang: 'typescript',
+          go: `type Describable interface {
+    Summary() string
+}
+
+type Project struct{ Name string }
+
+// Conforms implicitly — no "implements" needed
+func (p Project) Summary() string {
+    return "Project " + p.Name
+}
+
+// You can only add methods to your own types,
+// so no 'extension Int'. Define a named type:
+type MyInt int
+
+func (n MyInt) IsEven() bool { return n%2 == 0 }
+
+MyInt(4).IsEven() // true
+
+// No default implementations — write a
+// function that accepts the interface
+func Log(d Describable) { fmt.Println(d.Summary()) }`,
+          goNote: 'Go interfaces are satisfied **implicitly**: any type with the right methods conforms. Swift makes you declare conformance (`: Describable`), but gives you extensions and default implementations, which Go doesn\'t have.',
         },
         {
           kind: 'text',
@@ -811,6 +1040,39 @@ const oldest = [...people].sort((a, b) => b.age - a.age)
 const byName = [...people].sort((a, b) =>
   a.name.localeCompare(b.name))`,
           tsLang: 'typescript',
+          go: `type Person struct {
+    Name string
+    Age  int
+}
+people := []Person{{"Ada", 36}, {"Grace", 85}}
+numbers := []int{1, 2, 3, 4}
+
+// No map/filter/reduce in the standard
+// library — plain loops are idiomatic
+var doubled, evens []int
+total := 0
+for _, n := range numbers {
+    doubled = append(doubled, n*2)
+    if n%2 == 0 {
+        evens = append(evens, n)
+    }
+    total += n
+}
+var names []string
+for _, p := range people {
+    names = append(names, p.Name)
+}
+
+// slices.SortFunc sorts IN PLACE, so copy first
+oldest := slices.Clone(people)
+slices.SortFunc(oldest, func(a, b Person) int {
+    return b.Age - a.Age
+})
+byName := slices.Clone(people)
+slices.SortFunc(byName, func(a, b Person) int {
+    return strings.Compare(a.Name, b.Name)
+})`,
+          goNote: 'Go closures are `func(...) {...}` literals with no shorthand like `$0`. With no built-in `map`/`filter`/`reduce`, loops are the norm — Swift\'s one-liners are much closer to TypeScript here.',
           note: '`$0`, `$1` are shorthand argument names. `\\.name` is a **key path**, shorthand for `{ $0.name }`. `sorted` returns a new array (Arrays are values, remember).',
         },
         {
@@ -840,6 +1102,24 @@ loadSettings((ok) => {
   console.log(ok ? "Loaded" : "Failed")
 })`,
           tsLang: 'typescript',
+          go: `// A function that takes a func parameter
+func loadSettings(completion func(ok bool)) {
+    ok := true
+    completion(ok)
+}
+
+loadSettings(func(ok bool) { fmt.Println(ok) })
+
+// No trailing-closure syntax — the func
+// literal always goes inside ( )
+loadSettings(func(ok bool) {
+    if ok {
+        fmt.Println("Loaded")
+    } else {
+        fmt.Println("Failed")
+    }
+})`,
+          goNote: 'Completion callbacks are rare in Go: a function usually just **returns** its result and an error, and the caller runs it in a goroutine if it shouldn\'t block.',
           note: 'Trailing closures are why SwiftUI reads like a DSL: `Button("Save") { save() }` is just a function call whose last argument is a closure.',
         },
         {
@@ -906,6 +1186,39 @@ void (async () => {
   const user = await fetchUser(1)
 })()`,
           tsLang: 'typescript',
+          go: `func fetchUser(ctx context.Context, id int) (User, error) {
+    url := fmt.Sprintf("https://api.example.com/users/%d", id)
+    req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+    if err != nil {
+        return User{}, err
+    }
+    res, err := http.DefaultClient.Do(req)
+    if err != nil {
+        return User{}, err
+    }
+    defer res.Body.Close()
+    var u User
+    err = json.NewDecoder(res.Body).Decode(&u)
+    return u, err
+}
+
+// Parallel: goroutines + errgroup
+g, ctx := errgroup.WithContext(ctx)
+users := make([]User, 2)
+for i, id := range []int{1, 2} {
+    g.Go(func() (err error) {
+        users[i], err = fetchUser(ctx, id)
+        return err
+    })
+}
+err := g.Wait()
+
+// Start background work from sync code
+go func() {
+    user, err := fetchUser(context.Background(), 1)
+    // ...
+}()`,
+          goNote: 'Go has no `async`/`await`: any call can run concurrently with `go`, and a blocking call only blocks its own goroutine. There\'s no compile-time data-race checking like Swift\'s actors — you rely on channels, mutexes and `go test -race`.',
           note: 'Note the order: `try await`. Swift is multithreaded — unlike JS\'s single event loop — so the compiler also checks thread safety.',
         },
         {

@@ -1,4 +1,4 @@
-export type CodeLang = 'swift' | 'tsx' | 'typescript' | 'bash'
+export type CodeLang = 'swift' | 'tsx' | 'typescript' | 'go' | 'bash'
 
 export type Block =
   | { kind: 'text'; body: string }
@@ -10,6 +10,10 @@ export type Block =
       ts: string
       tsLang?: CodeLang
       tsLabel?: string
+      /** Optional Go equivalent, shown via the TypeScript / Go switch. */
+      go?: string
+      /** Extra note shown only while the Go snippet is visible. */
+      goNote?: string
       note?: string
     }
   | { kind: 'callout'; tone: 'tip' | 'warn' | 'info'; title: string; body: string }

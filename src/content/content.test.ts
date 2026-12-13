@@ -53,6 +53,18 @@ describe('exercises', () => {
   })
 })
 
+// Every Swift-language comparison offers a Go version (SwiftUI ones compare to React only).
+describe('go comparisons', () => {
+  const swiftCompares = modules
+    .find((m) => m.id === 'swift')!
+    .lessons.flatMap((l) => l.blocks.flatMap((b) => (b.kind === 'compare' ? [{ lesson: l.id, ...b }] : [])))
+
+  it.each(swiftCompares.map((c, i) => [`${c.lesson} #${i}`, c] as const))('%s has a Go snippet and note', (_n, c) => {
+    expect(c.go?.trim()).toBeTruthy()
+    expect(c.goNote?.trim()).toBeTruthy()
+  })
+})
+
 // Guards the "only practice what has been taught" ordering in the Swift module.
 describe('teaching order', () => {
   const order = modules.find((m) => m.id === 'swift')!.lessons.map((l) => l.id)

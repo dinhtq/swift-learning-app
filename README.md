@@ -8,7 +8,7 @@
           f o r   U I   E n g i n e e r s
 ```
 
-> An interactive guide to **Swift**, **SwiftUI** and **Apple's platform model**, written for someone who already knows TypeScript and React.
+> An interactive guide to **Swift**, **SwiftUI** and **Apple's platform model**, written for someone who already knows TypeScript and React. Language lessons also show the Go equivalent.
 
 ```text
   const name: string | null = null      ──▶      let name: String? = nil

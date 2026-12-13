@@ -6,19 +6,31 @@ const LABELS: Record<CodeLang, string> = {
   swift: 'Swift',
   tsx: 'React (TSX)',
   typescript: 'TypeScript',
+  go: 'Go',
   bash: 'Shell',
 }
+
+export interface CodeTab {
+  label: string
+  active: boolean
+  onSelect: () => void
+}
+
+const LANG_CLASS: Partial<Record<CodeLang, string>> = { swift: 'code-swift', go: 'code-go' }
 
 export function CodeBlock({
   code,
   lang,
   label,
   dark,
+  tabs,
 }: {
   code: string
   lang: CodeLang
   label?: string
   dark: boolean
+  /** Replaces the language label with switchable tabs. */
+  tabs?: CodeTab[]
 }) {
   const [copied, setCopied] = useState(false)
   const copy = async () => {
@@ -31,9 +43,25 @@ export function CodeBlock({
     }
   }
   return (
-    <div className={`code ${lang === 'swift' ? 'code-swift' : 'code-ts'}`}>
+    <div className={`code ${LANG_CLASS[lang] ?? 'code-ts'}`}>
       <div className="code-head">
-        <span className="code-lang">{label ?? LABELS[lang]}</span>
+        {tabs ? (
+          <div className="code-tabs" role="tablist">
+            {tabs.map((t) => (
+              <button
+                key={t.label}
+                role="tab"
+                aria-selected={t.active}
+                className={`code-tab ${t.active ? 'is-active' : ''}`}
+                onClick={t.onSelect}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        ) : (
+          <span className="code-lang">{label ?? LABELS[lang]}</span>
+        )}
         <button className="code-copy" onClick={copy}>
           {copied ? 'Copied' : 'Copy'}
         </button>

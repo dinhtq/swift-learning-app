@@ -1,6 +1,7 @@
 import type { Block } from '../content/types'
 import type { FlatLesson } from '../content'
 import { CodeBlock } from './CodeBlock'
+import { CompareFigure } from './CompareFigure'
 import { Inline } from './Inline'
 import { Quiz } from './Quiz'
 
@@ -45,19 +46,7 @@ export function LessonView({ lesson, dark, quiz, setQuiz, completed, toggleCompl
           </figure>
         )
       case 'compare':
-        return (
-          <figure key={i} className="figure">
-            <div className="compare">
-              <CodeBlock code={b.swift} lang="swift" dark={dark} />
-              <CodeBlock code={b.ts} lang={b.tsLang ?? 'typescript'} label={b.tsLabel} dark={dark} />
-            </div>
-            {b.note && (
-              <figcaption className="compare-note">
-                <Inline text={b.note} />
-              </figcaption>
-            )}
-          </figure>
-        )
+        return <CompareFigure key={i} block={b} dark={dark} />
       case 'callout':
         return (
           <aside key={i} className={`callout callout-${b.tone}`}>
