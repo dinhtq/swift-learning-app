@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { allLessons, allQuizIds, modules } from './content'
 import { LessonView } from './components/LessonView'
-import { SidebarRail } from './components/SidebarRail'
+import { StepNav } from './components/StepNav'
 import './App.css'
 
 const STORE_KEY = 'swift-guide:v1'
@@ -118,6 +118,7 @@ export default function App() {
           <span className="brand-mark" aria-hidden />
           Swift for UI Engineers
         </div>
+        {collapsed && <StepNav currentId={currentId} go={go} expand={() => setCollapsed(false)} />}
         <div className="topbar-right">
           <div className="progress" title={`${progress.completed.length} of ${allLessons.length} lessons`}>
             <div className="progress-bar">
@@ -136,9 +137,6 @@ export default function App() {
       </header>
 
       <div className="layout">
-        {collapsed && (
-          <SidebarRail currentId={currentId} completed={completedSet} go={go} expand={() => setCollapsed(false)} />
-        )}
         <nav className={`sidebar ${navOpen ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`}>
           <button className="collapse-btn" onClick={() => setCollapsed(true)}>
             « Collapse
