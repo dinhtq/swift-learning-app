@@ -1,0 +1,332 @@
+/**
+ * Flash cards for the reels-style /flash-cards page.
+ * `front` and `back` support the tiny inline markdown in components/Inline.tsx.
+ */
+
+export type DeckId = 'swift' | 'swiftui' | 'mindset'
+
+export interface Deck {
+  id: DeckId
+  title: string
+  emoji: string
+}
+
+export interface FlashCard {
+  id: string
+  deck: DeckId
+  /** The prompt shown before the card is flipped. */
+  front: string
+  /** The answer shown after flipping. */
+  back: string
+  /** Optional Swift snippet shown on the back. */
+  code?: string
+  /** Optional lesson id to jump to for the full explanation. */
+  lesson?: string
+}
+
+export const decks: Deck[] = [
+  { id: 'swift', title: 'Swift', emoji: '🧡' },
+  { id: 'swiftui', title: 'SwiftUI', emoji: '🧩' },
+  { id: 'mindset', title: 'Mobile mindset', emoji: '📱' },
+]
+
+export const cards: FlashCard[] = [
+  // ---------- Swift ----------
+  {
+    id: 'let-var',
+    deck: 'swift',
+    front: "`let` vs `var` — which should be your default?",
+    back: "**`let`**. Constants are the default; reach for `var` only when the value really changes. The compiler warns when a `var` is never mutated. Think `const` by default in TS.",
+    lesson: 'basics',
+  },
+  {
+    id: 'optional-meaning',
+    deck: 'swift',
+    front: "What does the `?` in `String?` actually mean?",
+    back: "It's an **Optional**: an enum that is either `.some(String)` or `.none` (`nil`). Unlike `undefined` in JS, you can't use it as a `String` until you unwrap it — the compiler forces you to handle the missing case.",
+    lesson: 'optionals',
+  },
+  {
+    id: 'guard-let',
+    deck: 'swift',
+    front: "When do you reach for `guard let` instead of `if let`?",
+    back: "When the function **can't continue** without the value. `guard` unwraps for the rest of the scope and must exit (`return`, `throw`) in its `else`. It keeps the happy path un-indented — an early return in TS.",
+    code: `func load(id: String?) {
+    guard let id else { return }
+    fetch(id) // id is a String here
+}`,
+    lesson: 'optionals',
+  },
+  {
+    id: 'force-unwrap',
+    deck: 'swift',
+    front: "Why is `value!` a code smell?",
+    back: "Force-unwrapping a `nil` **crashes the app**. On mobile a crash is a one-star review. Prefer `if let`, `guard let`, `??` defaults, or optional chaining `a?.b`. Keep `!` for things that truly can't be nil (e.g. a bundled resource).",
+    lesson: 'optionals',
+  },
+  {
+    id: 'struct-vs-class',
+    deck: 'swift',
+    front: "`struct` or `class` for a model type?",
+    back: "Default to **`struct`**. Structs are value types — copied on assignment, so no shared mutable state surprises. Use `class` when you need identity, shared reference, or inheritance (or `@Observable` models).",
+    lesson: 'structs-classes',
+  },
+  {
+    id: 'mutating',
+    deck: 'swift',
+    front: "Why does a struct method need the `mutating` keyword?",
+    back: "Struct methods can't change `self` by default. `mutating` marks that the method replaces the value — and it only works on a `var`, never a `let` instance.",
+    code: `struct Counter {
+    var count = 0
+    mutating func increment() { count += 1 }
+}`,
+    lesson: 'structs-classes',
+  },
+  {
+    id: 'enum-associated',
+    deck: 'swift',
+    front: "What's the Swift equivalent of a TS discriminated union?",
+    back: "An **enum with associated values**. `switch` must be exhaustive, so adding a case makes the compiler show you every place to update.",
+    code: `enum LoadState {
+    case loading
+    case loaded([Threat])
+    case failed(Error)
+}`,
+    lesson: 'enums',
+  },
+  {
+    id: 'throws',
+    deck: 'swift',
+    front: "How do you call a function marked `throws`?",
+    back: "With **`try`** inside a `do { } catch { }`, or propagate it by marking the caller `throws`. `try?` turns the error into `nil`; `try!` crashes on error (avoid).",
+    lesson: 'errors',
+  },
+  {
+    id: 'protocol',
+    deck: 'swift',
+    front: "A `protocol` is closest to what in TypeScript?",
+    back: "An **interface** — but types opt in explicitly (`struct A: Codable`), and protocol extensions can ship default implementations. Swift leans on protocols over inheritance.",
+    lesson: 'protocols',
+  },
+  {
+    id: 'some-any',
+    deck: 'swift',
+    front: "`some View` vs `any View` — what's the difference?",
+    back: "`some` = **one specific concrete type**, hidden from the caller but known to the compiler (fast, static). `any` = a **box** that can hold different types at runtime (dynamic, slower). SwiftUI's `body` uses `some View`.",
+    lesson: 'protocols',
+  },
+  {
+    id: 'weak-self',
+    deck: 'swift',
+    front: "Why do you see `[weak self]` in closures?",
+    back: "Swift uses **ARC**, not a garbage collector. A class that stores a closure which captures `self` strongly forms a **retain cycle** — neither is ever freed. `[weak self]` breaks the loop.",
+    code: `timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+    self?.tick()
+}`,
+    lesson: 'functions-closures',
+  },
+  {
+    id: 'async-let',
+    deck: 'swift',
+    front: "How do you run two async calls in parallel (like `Promise.all`)?",
+    back: "**`async let`** starts each child task immediately; `await` them together. Use a `TaskGroup` for a dynamic number of tasks.",
+    code: `async let user = api.user()
+async let feed = api.feed()
+let (u, f) = try await (user, feed)`,
+    lesson: 'concurrency',
+  },
+  {
+    id: 'main-actor',
+    deck: 'swift',
+    front: "What does `@MainActor` guarantee?",
+    back: "Code runs on the **main thread**, where all UI updates must happen. The compiler checks this — in Swift 6 touching UI state from a background context is a compile error, not a flaky bug.",
+    lesson: 'concurrency',
+  },
+  {
+    id: 'actor',
+    deck: 'swift',
+    front: "What problem does an `actor` solve?",
+    back: "**Data races.** An actor serializes access to its mutable state — only one task touches it at a time, and callers from outside must `await`. Like a class with a built-in lock the compiler enforces.",
+    lesson: 'concurrency',
+  },
+
+  // ---------- SwiftUI ----------
+  {
+    id: 'view-is-struct',
+    deck: 'swiftui',
+    front: "A SwiftUI `View` is a struct. Why does that matter?",
+    back: "Views are **cheap descriptions**, not live objects (no DOM nodes). SwiftUI recreates them constantly and diffs the result. Never store long-lived work in a view's `init` — it can run many times.",
+    lesson: 'views',
+  },
+  {
+    id: 'state',
+    deck: 'swiftui',
+    front: "`@State` is SwiftUI's version of which React hook?",
+    back: "**`useState`**. It's local, view-owned state; changing it re-renders `body`. Keep it `private` — if a parent needs it, the parent should own it and pass a `@Binding`.",
+    code: `@State private var isOn = false`,
+    lesson: 'state',
+  },
+  {
+    id: 'binding',
+    deck: 'swiftui',
+    front: "What's a `@Binding` and how do you create one?",
+    back: "A **read-write reference** to state owned by someone else — like passing `value` + `onChange` as one prop. Create it with `$`: `Toggle(\"Alerts\", isOn: $isOn)`.",
+    lesson: 'state',
+  },
+  {
+    id: 'observable',
+    deck: 'swiftui',
+    front: "How do you share a model across many views?",
+    back: "Mark a class **`@Observable`**. SwiftUI tracks which properties each `body` reads and only re-renders those views. Own it with `@State` at the top, pass it down or put it in the `.environment`.",
+    code: `@Observable final class FeedModel {
+    var threats: [Threat] = []
+}`,
+    lesson: 'observable',
+  },
+  {
+    id: 'environment',
+    deck: 'swiftui',
+    front: "What's the SwiftUI equivalent of React Context?",
+    back: "The **environment**. Inject with `.environment(model)` and read with `@Environment(FeedModel.self) var model`. System values like `colorScheme` and `dismiss` come through it too.",
+    lesson: 'observable',
+  },
+  {
+    id: 'task-modifier',
+    deck: 'swiftui',
+    front: "Where should a screen kick off its data load?",
+    back: "In **`.task { }`**, not `init` or `onAppear`. It's async-friendly and **auto-cancels** when the view disappears. `.task(id: query)` restarts when `query` changes — like `useEffect` with deps.",
+    code: `List(model.threats) { ThreatRow($0) }
+    .task { await model.load() }`,
+    lesson: 'observable',
+  },
+  {
+    id: 'modifier-order',
+    deck: 'swiftui',
+    front: "Does modifier order matter? `.padding().background(.red)` vs `.background(.red).padding()`",
+    back: "**Yes.** Each modifier wraps the view in a new one. The first paints red *behind the padding*; the second pads *outside* the red. Read them inside-out.",
+    lesson: 'layout',
+  },
+  {
+    id: 'layout-negotiation',
+    deck: 'swiftui',
+    front: "How does SwiftUI layout differ from CSS?",
+    back: "It's a **negotiation**: the parent proposes a size, the child picks its own size, the parent places it. No cascading styles, no margins. Use `Spacer`, `.frame(maxWidth: .infinity)` and stacks instead of flexbox.",
+    lesson: 'layout',
+  },
+  {
+    id: 'navigation-stack',
+    deck: 'swiftui',
+    front: "How do you do push navigation (like a router)?",
+    back: "**`NavigationStack`** with `NavigationLink(value:)` and `.navigationDestination(for:)`. Bind a `path` array to push or pop programmatically — handy for deep links.",
+    lesson: 'navigation',
+  },
+  {
+    id: 'list-identity',
+    deck: 'swiftui',
+    front: "Why must items in a `List` / `ForEach` be `Identifiable`?",
+    back: "SwiftUI needs **stable identity** to animate inserts and keep state attached to the right row — exactly like React's `key`. Never use array indices for data that can reorder.",
+    lesson: 'views',
+  },
+  {
+    id: 'preview',
+    deck: 'swiftui',
+    front: "What's the fastest UI feedback loop in Xcode?",
+    back: "**`#Preview`**. Render a view with fake data right in the canvas — use several previews for empty, loading, error, dark mode and large Dynamic Type. It's your Storybook.",
+    lesson: 'tooling',
+  },
+
+  // ---------- Mobile mindset ----------
+  {
+    id: 'killed-anytime',
+    deck: 'mindset',
+    front: "The user swipes to Messages for 10 minutes. Is your app still running?",
+    back: "**Assume not.** iOS suspends backgrounded apps and may terminate them for memory with no warning. Save state when `scenePhase` becomes `.background` and restore it on launch so it feels like nothing happened.",
+    lesson: 'lifecycle',
+  },
+  {
+    id: 'main-thread',
+    deck: 'mindset',
+    front: "How long do you have to draw a frame on a 120 Hz iPhone or iPad?",
+    back: "About **8 ms** (16 ms at 60 Hz). Any parsing, image decoding or disk I/O on the main thread shows up as a dropped frame. Keep the main actor for UI; push heavy work to background tasks.",
+    lesson: 'concurrency',
+  },
+  {
+    id: 'no-hotfix',
+    deck: 'mindset',
+    front: "You find a bug after release. How fast can you ship the fix?",
+    back: "Not instantly. Builds go through **App Review**, and many users don't update for weeks. So: test harder before shipping, and use **server-driven config / feature flags** as your kill switch for risky features.",
+    lesson: 'signing',
+  },
+  {
+    id: 'many-versions',
+    deck: 'mindset',
+    front: "Unlike the web, how many versions of your app are live at once?",
+    back: "**Many.** Old builds keep calling your backend for months. APIs must stay backward compatible — add fields, don't rename or remove them, and version endpoints.",
+  },
+  {
+    id: 'offline',
+    deck: 'mindset',
+    front: "What should a screen show on a subway with no signal?",
+    back: "**Something useful.** Cache the last good data, show it with a timestamp, and retry when connectivity returns. Every network call needs a loading, empty, error *and* offline state.",
+  },
+  {
+    id: 'optimistic-ui',
+    deck: 'mindset',
+    front: "A tap triggers a 600 ms request. What does the user see?",
+    back: "Instant feedback. Use **optimistic UI** (update first, roll back on failure), a pressed state, or a haptic. Perceived speed matters more than measured speed on a touch device.",
+  },
+  {
+    id: 'secrets-storage',
+    deck: 'mindset',
+    front: "Where do you store an auth token on iOS?",
+    back: "In the **Keychain** — encrypted and protected by the device passcode. Never in `UserDefaults` or a plain file; those are just plist/files in the app container and show up in backups.",
+    lesson: 'sandbox',
+  },
+  {
+    id: 'sandbox',
+    deck: 'mindset',
+    front: "Can your app read another app's files?",
+    back: "**No.** Every app lives in its own **sandbox** container. Sharing goes through explicit channels: the share sheet, App Groups (your own apps), the Files app, or URL schemes.",
+    lesson: 'sandbox',
+  },
+  {
+    id: 'permissions',
+    deck: 'mindset',
+    front: "When should you ask for notification or location permission?",
+    back: "**In context**, right when the feature needs it — not on first launch. Explain the value first. A denied prompt is hard to undo: the user has to dig into Settings.",
+  },
+  {
+    id: 'every-size',
+    deck: 'mindset',
+    front: "Your layout looks perfect on your iPhone. What haven't you tested?",
+    back: "Small iPhones, iPad **split view**, landscape, **Dynamic Type** at the largest sizes, dark mode, and VoiceOver. Mobile has no single viewport — design with adaptive stacks, not fixed sizes.",
+    lesson: 'design',
+  },
+  {
+    id: 'thumb-zone',
+    deck: 'mindset',
+    front: "Where do primary actions belong on a phone?",
+    back: "In the **thumb zone** — bottom of the screen (tab bars, bottom toolbars, sheets). Tap targets at least **44×44 pt**. A hover state doesn't exist; design for fingers, not cursors.",
+    lesson: 'design',
+  },
+  {
+    id: 'battery',
+    deck: 'mindset',
+    front: "Why not just poll the server every 5 seconds?",
+    back: "**Battery and data.** Radio wake-ups are expensive. Prefer push notifications, refresh on foreground, and batch requests. iOS throttles background work, so don't rely on it running on a timer.",
+  },
+  {
+    id: 'deep-links',
+    deck: 'mindset',
+    front: "How many ways can a user enter your app?",
+    back: "Lots: cold launch, a **push notification**, a **deep / universal link**, a widget, Spotlight, a share sheet. Any screen can be the first screen — make each one able to load its own data.",
+    lesson: 'navigation',
+  },
+  {
+    id: 'crash-metrics',
+    deck: 'mindset',
+    front: "How do you know your app crashed on a user's phone?",
+    back: "You don't, unless you instrument it. Watch **Xcode Organizer** (crashes, hangs, energy) and add analytics. There's no browser console in the field — logs and crash reports are your eyes.",
+    lesson: 'tooling',
+  },
+]

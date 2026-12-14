@@ -3,6 +3,8 @@ import { allLessons, allQuizIds, modules } from './content'
 import { LessonView } from './components/LessonView'
 import { StepNav } from './components/StepNav'
 import { BuildTrack } from './components/BuildTrack'
+import { FlashCards, type CardMark } from './components/FlashCards'
+import { cards } from './content/cards'
 import { allBuildKeys } from './content/build'
 import './App.css'
 
@@ -15,6 +17,8 @@ interface Progress {
   navCollapsed?: boolean
   /** Checked Build-track steps, as `missionId:step` keys. */
   build?: string[]
+  /** Flash-card marks by card id. */
+  cards?: Record<string, CardMark>
 }
 
 function loadProgress(): Progress {
@@ -27,9 +31,14 @@ function loadProgress(): Progress {
   return { completed: [], quiz: {} }
 }
 
-type View = 'lessons' | 'build'
+type View = 'lessons' | 'build' | 'cards'
 
-const viewFromHash = (): View => (/^#\/?build\b/.test(window.location.hash) ? 'build' : 'lessons')
+const viewFromHash = (): View => {
+  const h = window.location.hash
+  if (/^#\/?build\b/.test(h)) return 'build'
+  if (/^#\/?flash-cards\b/.test(h)) return 'cards'
+  return 'lessons'
+}
 
 function currentIdFromHash() {
   const id = window.location.hash.replace(/^#\/?/, '')
@@ -81,8 +90,19 @@ export default function App() {
     window.scrollTo({ top: 0 })
   }, [])
 
+  const goCards = useCallback(() => {
+    window.location.hash = '/flash-cards'
+    setFromBuild(false)
+    setNavOpen(false)
+  }, [])
+
   const openLesson = (id: string) => {
     setFromBuild(true)
+    go(id)
+  }
+
+  const openLessonFromCards = (id: string) => {
+    setFromBuild(false)
     go(id)
   }
 
@@ -99,7 +119,7 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
-      if (view === 'build') return
+      if (view !== 'lessons') return
       if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || e.metaKey || e.ctrlKey) return
       if (e.key === 'ArrowRight' && next) go(next.id)
       if (e.key === 'ArrowLeft' && prev) go(prev.id)
@@ -138,10 +158,24 @@ export default function App() {
       return { ...p, build: b.includes(key) ? b.filter((x) => x !== key) : [...b, key] }
     })
 
+  const cardMarks = progress.cards ?? {}
+  const knownCards = cards.filter((c) => cardMarks[c.id] === 'known').length
+  const cardsPct = Math.round((knownCards / cards.length) * 100)
+  const setCardMark = (id: string, mark: CardMark | undefined) =>
+    setProgress((p) => {
+      const next = { ...(p.cards ?? {}) }
+      if (mark) next[id] = mark
+      else delete next[id]
+      return { ...p, cards: next }
+    })
+  const resetCardMarks = () => setProgress((p) => ({ ...p, cards: {} }))
+
   const reset = () => {
     if (window.confirm('Reset all progress and quiz answers?'))
-      setProgress((p) => ({ completed: [], quiz: {}, theme: p.theme, navCollapsed: p.navCollapsed, build: p.build }))
+      setProgress((p) => ({ completed: [], quiz: {}, theme: p.theme, navCollapsed: p.navCollapsed, build: p.build, cards: p.cards }))
   }
+
+  const shownPct = view === 'build' ? buildPct : view === 'cards' ? cardsPct : pct
 
   const collapsed = progress.navCollapsed ?? false
   const setCollapsed = (navCollapsed: boolean) => setProgress((p) => ({ ...p, navCollapsed }))
@@ -175,6 +209,14 @@ export default function App() {
           >
             Build
           </button>
+          <button
+            role="tab"
+            aria-selected={view === 'cards'}
+            className={view === 'cards' ? 'is-active' : ''}
+            onClick={goCards}
+          >
+            Cards
+          </button>
         </div>
         {view === 'lessons' && collapsed && (
           <StepNav currentId={currentId} go={go} expand={() => setCollapsed(false)} />
@@ -185,13 +227,15 @@ export default function App() {
             title={
               view === 'build'
                 ? `${buildDone.length} of ${allBuildKeys.length} build steps`
-                : `${progress.completed.length} of ${allLessons.length} lessons`
+                : view === 'cards'
+                  ? `${knownCards} of ${cards.length} cards known`
+                  : `${progress.completed.length} of ${allLessons.length} lessons`
             }
           >
             <div className="progress-bar">
-              <div style={{ width: `${view === 'build' ? buildPct : pct}%` }} />
+              <div style={{ width: `${shownPct}%` }} />
             </div>
-            <span>{view === 'build' ? buildPct : pct}%</span>
+            <span>{shownPct}%</span>
           </div>
           <button
             className="icon-btn"
@@ -258,8 +302,15 @@ export default function App() {
         )}
         {view === 'lessons' && navOpen && <div className="scrim" onClick={() => setNavOpen(false)} />}
 
-        <main className="main">
-          {view === 'build' ? (
+        <main className={`main ${view === 'cards' ? 'main-reels' : ''}`}>
+          {view === 'cards' ? (
+            <FlashCards
+              marks={cardMarks}
+              setMark={setCardMark}
+              resetMarks={resetCardMarks}
+              openLesson={openLessonFromCards}
+            />
+          ) : view === 'build' ? (
             <BuildTrack checks={buildDone} toggleCheck={toggleCheck} openLesson={openLesson} />
           ) : (
             <>
