@@ -14,9 +14,16 @@ describe('flash cards', () => {
     for (const d of decks) expect(cards.some((c) => c.deck === d.id), d.id).toBe(true)
   })
 
-  it.each(cards.map((c) => [c.id, c] as const))('%s has content and links to a real lesson', (_id, c) => {
+  it.each(cards.map((c) => [c.id, c] as const))('%s is a valid multiple-choice card', (_id, c) => {
     expect(c.front.trim()).not.toBe('')
     expect(c.back.trim()).not.toBe('')
+    // Keyboard shortcuts cover 1–4, so cap at four choices.
+    expect(c.options.length).toBeGreaterThanOrEqual(2)
+    expect(c.options.length).toBeLessThanOrEqual(4)
+    expect(new Set(c.options).size).toBe(c.options.length)
+    expect(Number.isInteger(c.answer)).toBe(true)
+    expect(c.answer).toBeGreaterThanOrEqual(0)
+    expect(c.answer).toBeLessThan(c.options.length)
     if (c.lesson) expect(allLessons.some((l) => l.id === c.lesson), c.lesson).toBe(true)
   })
 })

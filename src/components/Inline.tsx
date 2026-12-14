@@ -10,7 +10,11 @@ export function Inline({ text }: { text: string }) {
   while ((m = re.exec(text))) {
     if (m.index > last) out.push(text.slice(last, m.index))
     const tok = m[0]
-    if (tok.startsWith('**')) out.push(<strong key={k++}>{tok.slice(2, -2)}</strong>)
+    if (tok.startsWith('**')) out.push(
+        <strong key={k++}>
+          <Inline text={tok.slice(2, -2)} />
+        </strong>,
+      )
     else if (tok.startsWith('`')) out.push(<code key={k++} className="inline-code">{tok.slice(1, -1)}</code>)
     else {
       const [, label, href] = tok.match(/\[([^\]]+)\]\(([^)]+)\)/)!
