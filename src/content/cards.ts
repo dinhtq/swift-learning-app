@@ -97,6 +97,69 @@ export const cards: FlashCard[] = [
     lesson: 'optionals',
   },
   {
+    id: 'wrapping',
+    deck: 'swift',
+    front: "What does it mean to **wrap** a value?",
+    options: [
+      "Putting it inside an Optional, which can also be `nil`",
+      "Converting it to a `String`",
+      "Making it a constant",
+      "Copying it into a closure",
+    ],
+    answer: 0,
+    back: "**Wrapping** puts a value inside an Optional, a box that holds either a value or `nil`. Swift does it for you when you assign a plain value to an optional type.",
+    code: `var name: String? = "Json" // wrapped: .some("Json")
+name = nil                 // empty box`,
+    lesson: 'optionals',
+  },
+  {
+    id: 'unwrapping',
+    deck: 'swift',
+    front: "`let name: String? = \"Json\"` — which line safely **unwraps** it?",
+    options: [
+      "`let text: String = name`",
+      "`if let name { print(name.count) }`",
+      "`print(name!.count)`",
+      "`print(name.count)`",
+    ],
+    answer: 1,
+    back: "**`if let`** checks the box and, if there's a value, gives you a plain `String` inside the braces. `name!` also unwraps, but crashes on `nil`. The other two don't compile.",
+    code: `if let name {
+    print(name.count) // name is a String here
+} else {
+    print("No name")
+}`,
+    lesson: 'optionals',
+  },
+  {
+    id: 'nil-coalescing',
+    deck: 'swift',
+    front: "`let nickname: String? = nil` — what is `nickname ?? \"Guest\"`?",
+    options: [
+      "`nil`",
+      "`Optional(\"Guest\")`",
+      "`\"Guest\"`, a plain `String`",
+      "A crash",
+    ],
+    answer: 2,
+    back: "**`??`** unwraps the value, or uses the fallback when it's `nil`. With a non-optional fallback, the result is a plain `String`. Same idea as `??` in TS.",
+    lesson: 'optionals',
+  },
+  {
+    id: 'optional-chaining',
+    deck: 'swift',
+    front: "`let name: String? = \"Json\"` — what type is `name?.count`?",
+    options: [
+      "`Int`",
+      "`Int?`",
+      "`String?`",
+      "`Bool`",
+    ],
+    answer: 1,
+    back: "**`Int?`**. Optional chaining reads through the box without fully unwrapping, so the result is still wrapped: `nil` if `name` is `nil`.",
+    lesson: 'optionals',
+  },
+  {
     id: 'struct-vs-class',
     deck: 'swift',
     front: "`struct` or `class` for a model type?",
