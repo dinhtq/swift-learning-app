@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { cards, decks, type DeckId, type FlashCard } from '../content/cards'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { cards, decks, type DeckId } from '../content/cards'
 import { CodeBlock } from './CodeBlock'
 import { Inline } from './Inline'
+import { buildQueue, scheduleReview, shuffled, type Slot } from './reviewQueue'
 
 /** `known` = answered right, `again` = answered wrong (review it). */
 export type CardMark = 'known' | 'again'
@@ -9,25 +10,14 @@ export type CardMark = 'known' | 'again'
 type DeckFilter = DeckId | 'all'
 
 const deckById = Object.fromEntries(decks.map((d) => [d.id, d]))
+const cardById = new Map(cards.map((c) => [c.id, c]))
 const KEYS = ['1', '2', '3', '4']
-
-function shuffled<T>(list: T[]): T[] {
-  const a = [...list]
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[a[i], a[j]] = [a[j], a[i]]
-  }
-  return a
-}
-
-/** A random display order of option indices for every card. */
-const shuffleOptions = () =>
-  Object.fromEntries(cards.map((c) => [c.id, shuffled(c.options.map((_, i) => i))]))
 
 /**
  * Reels-style multiple-choice cards: one full-height card per screen,
  * vertical scroll-snap between cards. Pick an option and the card flips
- * to show whether you were right and why.
+ * to show whether you were right and why. Missed cards come back a few
+ * cards later (see reviewQueue.ts).
  */
 export function FlashCards({
   marks,
@@ -43,13 +33,16 @@ export function FlashCards({
   const [deck, setDeck] = useState<DeckFilter>('all')
   const [hideKnown, setHideKnown] = useState(false)
   const [order, setOrder] = useState<string[]>(() => cards.map((c) => c.id))
-  const [optionOrder, setOptionOrder] = useState<Record<string, number[]>>(shuffleOptions)
-  /** This session's picks: card id → original option index. */
+  /** The run: one slot per card, plus a repeat slot for each miss. */
+  const [queue, setQueue] = useState<Slot[]>(() => buildQueue(cards))
+  /** This run's picks: slot key → original option index. */
   const [picked, setPicked] = useState<Record<string, number>>({})
+  /** This run's first and latest result for each answered card. */
+  const [results, setResults] = useState<Record<string, { first: boolean; last: boolean }>>({})
   const [flipped, setFlipped] = useState<Set<string>>(() => new Set())
   const [active, setActive] = useState(0)
   const scroller = useRef<HTMLDivElement>(null)
-  const flipTimers = useRef<number[]>([])
+  const flipTimers = useRef(new Map<string, number>())
 
   // Snapshot of known cards when "Hide known" is turned on, so answering doesn't yank cards away.
   const [hiddenSnapshot, setHiddenSnapshot] = useState<Set<string>>(() => new Set())
@@ -59,38 +52,39 @@ export function FlashCards({
     return () => timers.forEach((t) => clearTimeout(t))
   }, [])
 
-  const byId = useMemo(() => new Map(cards.map((c) => [c.id, c])), [])
-  const visible: FlashCard[] = useMemo(
-    () =>
-      order
-        .map((id) => byId.get(id)!)
-        .filter((c) => deck === 'all' || c.deck === deck)
-        .filter((c) => !hideKnown || !hiddenSnapshot.has(c.id)),
-    [order, byId, deck, hideKnown, hiddenSnapshot],
-  )
-
-  const restart = () => {
+  /** Start a fresh run, optionally with a new deck, order or set of hidden cards. */
+  const restart = (next: { deck?: DeckFilter; order?: string[]; hidden?: Set<string> } = {}) => {
+    const d = next.deck ?? deck
+    const hidden = next.hidden ?? (hideKnown ? hiddenSnapshot : new Set<string>())
+    const run = (next.order ?? order)
+      .map((id) => cardById.get(id)!)
+      .filter((c) => (d === 'all' || c.deck === d) && !hidden.has(c.id))
+    flipTimers.current.forEach((t) => clearTimeout(t))
+    flipTimers.current.clear()
     scroller.current?.scrollTo({ top: 0 })
     setActive(0)
     setFlipped(new Set())
     setPicked({})
+    setResults({})
+    setQueue(buildQueue(run))
   }
 
   const chooseDeck = (d: DeckFilter) => {
     setDeck(d)
-    restart()
+    restart({ deck: d })
   }
 
   const toggleHideKnown = () => {
-    setHiddenSnapshot(new Set(Object.keys(marks).filter((id) => marks[id] === 'known')))
-    setHideKnown((h) => !h)
-    restart()
+    const known = new Set(Object.keys(marks).filter((id) => marks[id] === 'known'))
+    setHiddenSnapshot(known)
+    setHideKnown(!hideKnown)
+    restart({ hidden: hideKnown ? new Set() : known })
   }
 
   const shuffle = () => {
-    setOrder((o) => shuffled(o))
-    setOptionOrder(shuffleOptions())
-    restart()
+    const next = shuffled(order)
+    setOrder(next)
+    restart({ order: next })
   }
 
   const scrollToIndex = useCallback((i: number) => {
@@ -106,33 +100,44 @@ export function FlashCards({
   }
 
   const setFlip = useCallback(
-    (id: string, on: boolean) =>
+    (key: string, on: boolean) =>
       setFlipped((f) => {
         const n = new Set(f)
-        if (on) n.add(id)
-        else n.delete(id)
+        if (on) n.add(key)
+        else n.delete(key)
         return n
       }),
     [],
   )
 
   const choose = useCallback(
-    (card: FlashCard, optionIndex: number) => {
-      if (picked[card.id] !== undefined) return
-      setPicked((p) => ({ ...p, [card.id]: optionIndex }))
-      setMark(card.id, optionIndex === card.answer ? 'known' : 'again')
+    (slot: Slot, optionIndex: number) => {
+      if (picked[slot.key] !== undefined) return
+      const card = cardById.get(slot.cardId)!
+      const right = optionIndex === card.answer
+      setPicked((p) => ({ ...p, [slot.key]: optionIndex }))
+      setResults((r) => ({ ...r, [card.id]: { first: r[card.id]?.first ?? right, last: right } }))
+      setMark(card.id, right ? 'known' : 'again')
+      if (!right) {
+        const options = shuffled(slot.options)
+        setQueue((q) => scheduleReview(q, slot.key, options, (key) => picked[key] !== undefined))
+      }
       // Let the right/wrong colours register before flipping to the explanation.
-      flipTimers.current.push(window.setTimeout(() => setFlip(card.id, true), 750))
+      flipTimers.current.set(
+        slot.key,
+        window.setTimeout(() => setFlip(slot.key, true), 750),
+      )
     },
     [picked, setMark, setFlip],
   )
 
   const retry = useCallback(
-    (card: FlashCard) => {
-      setFlip(card.id, false)
+    (slot: Slot) => {
+      clearTimeout(flipTimers.current.get(slot.key))
+      setFlip(slot.key, false)
       setPicked((p) => {
         const n = { ...p }
-        delete n[card.id]
+        delete n[slot.key]
         return n
       })
     },
@@ -144,32 +149,33 @@ export function FlashCards({
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
       if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || e.metaKey || e.ctrlKey || e.altKey) return
-      const card = visible[active]
+      const slot = queue[active]
       if (['ArrowDown', 'j', 'PageDown'].includes(e.key)) {
         e.preventDefault()
-        scrollToIndex(Math.min(active + 1, visible.length))
+        scrollToIndex(Math.min(active + 1, queue.length))
       } else if (['ArrowUp', 'k', 'PageUp'].includes(e.key)) {
         e.preventDefault()
         scrollToIndex(Math.max(active - 1, 0))
-      } else if (!card) {
+      } else if (!slot) {
         return
       } else if (KEYS.includes(e.key)) {
-        const shown = optionOrder[card.id]
         const pos = KEYS.indexOf(e.key)
-        if (pos < shown.length) choose(card, shown[pos])
-      } else if (e.key === ' ' && picked[card.id] !== undefined && t.tagName !== 'BUTTON') {
+        if (pos < slot.options.length) choose(slot, slot.options[pos])
+      } else if (e.key === ' ' && picked[slot.key] !== undefined && t.tagName !== 'BUTTON') {
         e.preventDefault()
-        setFlip(card.id, !flipped.has(card.id))
-      } else if (e.key === 'r') retry(card)
+        setFlip(slot.key, !flipped.has(slot.key))
+      } else if (e.key === 'r') retry(slot)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [visible, active, scrollToIndex, optionOrder, choose, picked, flipped, setFlip, retry])
+  }, [queue, active, scrollToIndex, choose, picked, flipped, setFlip, retry])
 
   const knownCount = cards.filter((c) => marks[c.id] === 'known').length
   const againCount = cards.filter((c) => marks[c.id] === 'again').length
-  const sessionAnswered = visible.filter((c) => picked[c.id] !== undefined)
-  const sessionRight = sessionAnswered.filter((c) => picked[c.id] === c.answer).length
+  const answeredCards = Object.values(results)
+  const firstTryRight = answeredCards.filter((r) => r.first).length
+  const missed = answeredCards.filter((r) => !r.first)
+  const gotBack = missed.filter((r) => r.last).length
 
   return (
     <div className="reels-page">
@@ -204,19 +210,26 @@ export function FlashCards({
       </div>
 
       <div className="reels" ref={scroller} onScroll={onScroll} tabIndex={-1}>
-        {visible.map((card, i) => {
-          const choice = picked[card.id]
+        {queue.map((slot, i) => {
+          const card = cardById.get(slot.cardId)!
+          const choice = picked[slot.key]
           const answered = choice !== undefined
           const correct = choice === card.answer
-          const isFlipped = flipped.has(card.id)
+          const isFlipped = flipped.has(slot.key)
+          const isRepeat = slot.attempt > 0
           const d = deckById[card.deck]
           const count = (
             <span className="reel-count">
-              {i + 1} / {visible.length}
+              {isRepeat && <span className="reel-again">↻ Again</span>}
+              {i + 1} / {queue.length}
             </span>
           )
           return (
-            <section className="reel" key={card.id} aria-label={`Card ${i + 1} of ${visible.length}`}>
+            <section
+              className="reel"
+              key={slot.key}
+              aria-label={`Card ${i + 1} of ${queue.length}${isRepeat ? ', again' : ''}`}
+            >
               <div className={`reel-card deck-${card.deck} ${isFlipped ? 'is-flipped' : ''}`}>
                 <div className="reel-flip">
                   <div className="reel-face reel-front" aria-hidden={isFlipped}>
@@ -230,7 +243,7 @@ export function FlashCards({
                       <Inline text={card.front} />
                     </p>
                     <ol className="reel-options">
-                      {optionOrder[card.id].map((oi, pos) => {
+                      {slot.options.map((oi, pos) => {
                         const state = !answered
                           ? ''
                           : oi === card.answer
@@ -242,7 +255,7 @@ export function FlashCards({
                           <li key={oi}>
                             <button
                               className={`reel-option ${state}`}
-                              onClick={() => choose(card, oi)}
+                              onClick={() => choose(slot, oi)}
                               disabled={answered}
                               tabIndex={isFlipped ? -1 : 0}
                             >
@@ -282,13 +295,13 @@ export function FlashCards({
 
                 <div className="reel-rail">
                   {answered && (
-                    <button className="rail-btn" onClick={() => setFlip(card.id, !isFlipped)} title="Flip (space)">
+                    <button className="rail-btn" onClick={() => setFlip(slot.key, !isFlipped)} title="Flip (space)">
                       <span aria-hidden>⇄</span>
                       <small>{isFlipped ? 'Question' : 'Why'}</small>
                     </button>
                   )}
                   {answered && (
-                    <button className="rail-btn" onClick={() => retry(card)} title="Try again (r)">
+                    <button className="rail-btn" onClick={() => retry(slot)} title="Try again (r)">
                       <span aria-hidden>↻</span>
                       <small>Retry</small>
                     </button>
@@ -307,10 +320,15 @@ export function FlashCards({
 
         <section className="reel reel-end">
           <div className="reel-card reel-summary">
-            <p className="reel-prompt">{visible.length ? "That's the stack 🎉" : 'Nothing left here 🎉'}</p>
-            {sessionAnswered.length > 0 && (
+            <p className="reel-prompt">{queue.length ? "That's the stack 🎉" : 'Nothing left here 🎉'}</p>
+            {answeredCards.length > 0 && (
               <p className="reel-stats">
-                This run: <strong>{sessionRight}</strong> / {sessionAnswered.length} right
+                First try: <strong>{firstTryRight}</strong> / {answeredCards.length} right
+              </p>
+            )}
+            {missed.length > 0 && (
+              <p className="reel-stats">
+                Missed <strong>{missed.length}</strong> · got <strong>{gotBack}</strong> back
               </p>
             )}
             <p className="reel-stats">
@@ -319,7 +337,7 @@ export function FlashCards({
             </p>
             <div className="reel-end-actions">
               <button onClick={shuffle}>Shuffle &amp; restart</button>
-              <button onClick={restart}>Back to top</button>
+              <button onClick={() => restart()}>Back to top</button>
               <button
                 className="link-btn"
                 onClick={() => {
