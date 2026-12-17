@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allLessons, modules } from './index'
+import { allLessons, challengeCodes, modules } from './index'
 
 const quizzes = allLessons.flatMap((l) =>
   l.blocks.flatMap((b) => (b.kind === 'quiz' ? [{ lesson: l.id, ...b }] : [])),
@@ -85,5 +85,17 @@ describe('teaching order', () => {
   })
   it('teaches closures before concurrency', () => {
     expect(before('functions-closures', 'concurrency')).toBe(true)
+  })
+})
+
+describe('challenge codes', () => {
+  it('names every exercise once', () => {
+    expect(challengeCodes.size).toBe(exercises.length)
+    expect(new Set(challengeCodes.values()).size).toBe(exercises.length)
+  })
+
+  it('uses module number and lesson letter', () => {
+    const controlFlow = allLessons.find((l) => l.id === 'control-flow')!
+    expect(controlFlow.blocks.flatMap((b) => challengeCodes.get(b) ?? [])).toEqual(['1C'])
   })
 })

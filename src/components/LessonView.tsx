@@ -1,5 +1,5 @@
 import type { Block } from '../content/types'
-import type { FlatLesson } from '../content'
+import { challengeCodes, type FlatLesson } from '../content'
 import { CodeBlock } from './CodeBlock'
 import { CompareFigure } from './CompareFigure'
 import { Inline } from './Inline'
@@ -98,7 +98,7 @@ export function LessonView({ lesson, dark, quiz, setQuiz, completed, toggleCompl
       case 'exercise':
         return (
           <section key={i} className="exercise">
-            <div className="block-label">Try it in Xcode</div>
+            <div className="block-label">Challenge {challengeCodes.get(b)} · Try it in Xcode</div>
             <h3>{b.title}</h3>
             <ol>
               {b.steps.map((s, j) => (
