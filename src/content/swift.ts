@@ -158,11 +158,26 @@ delete(prices, "banana")`,
           kind: 'exercise',
           title: 'Playground warm-up',
           steps: [
-            'Create a Playground and declare `let` constants for your name and a `var` counter.',
-            'Make an array of 3 project names and a dictionary mapping each to a priority `Int`.',
-            'Print a summary line with string interpolation.',
+            'Create a Playground. Declare a `let name` constant with your name and a `var counter` set to `0`.',
+            'Make an array `projects` of 3 project names and a dictionary `priorities` that maps each one to a priority `Int` from 1 to 5.',
+            'Make a `let summary` string that includes `name`, using string interpolation, and print it.',
             'Try multiplying an `Int` by a `Double` and read the compiler error.',
           ],
+          tests: String.raw`do {
+    assert(!name.isEmpty, "name is empty")
+    assert(projects.count == 3, "projects needs exactly 3 names")
+    assert(Set(projects).count == 3, "project names should be different")
+    for project in projects {
+        assert(priorities[project] != nil, "priorities is missing \(project)")
+    }
+    assert(summary.contains(name), "summary should include name")
+
+    let counterBefore = counter
+    counter += 1   // won't compile if counter is a let
+    assert(counter == counterBefore + 1)
+
+    print("✅ Playground warm-up passed")
+}`,
         },
       ],
     },
@@ -299,10 +314,22 @@ for n > 0 {
           kind: 'exercise',
           title: 'Loops warm-up',
           steps: [
-            'Loop over `1...15` and print "Fizz" for multiples of 3, "Buzz" for multiples of 5, "FizzBuzz" for both, otherwise the number (use `%`).',
-            'Reuse your project → priority dictionary from the last lesson and print only the projects with priority above 2.',
-            'Set a `let status` with a ternary, then try `if 1 { }` and read the compiler error.',
+            'Loop over `1...15` and append to a `var fizzBuzz: [String]`: "Fizz" for multiples of 3, "Buzz" for multiples of 5, "FizzBuzz" for both, otherwise the number as a string (use `%`).',
+            'Reuse `priorities` from the last lesson and collect the projects with priority above 2 into a `var urgent: [String]`.',
+            'Set `let status` with a ternary: "calm" if `urgent` is empty, otherwise "busy". Then try `if 1 { }`, read the compiler error and delete the line.',
           ],
+          tests: String.raw`do {
+    let expectedFizzBuzz = ["1", "2", "Fizz", "4", "Buzz", "Fizz", "7", "8",
+                            "Fizz", "Buzz", "11", "Fizz", "13", "14", "FizzBuzz"]
+    assert(fizzBuzz == expectedFizzBuzz, "got \(fizzBuzz)")
+
+    let expectedUrgent = priorities.filter { $0.value > 2 }.map { $0.key }.sorted()
+    assert(urgent.sorted() == expectedUrgent, "urgent should be \(expectedUrgent)")
+
+    assert(status == (expectedUrgent.isEmpty ? "calm" : "busy"), "wrong status")
+
+    print("✅ Loops warm-up passed")
+}`,
         },
       ],
     },
@@ -422,10 +449,26 @@ q, r := divmod(7, 2) // 3, 1`,
           kind: 'exercise',
           title: 'Write some functions',
           steps: [
-            'Write `func schedule(_ title: String, on day: String, at hour: Int)` that prints a sentence, and call it.',
-            'Write `func isWeekend(_ day: String) -> Bool` and use it in an `if`.',
+            'Write `func schedule(_ title: String, on day: String, at hour: Int) -> String` that returns a sentence containing all three values. Call it and print the result.',
+            'Write `func isWeekend(_ day: String) -> Bool` that is true for "Saturday" and "Sunday", and use it in an `if`.',
             'Give `hour` a default of 9 and call `schedule` both with and without it.',
           ],
+          tests: String.raw`do {
+    let custom = schedule("Standup", on: "Monday", at: 14)
+    assert(custom.contains("Standup"), "sentence is missing the title")
+    assert(custom.contains("Monday"), "sentence is missing the day")
+    assert(custom.contains("14"), "sentence is missing the hour")
+
+    let defaulted = schedule("Review", on: "Friday")
+    assert(defaulted.contains("9"), "hour should default to 9")
+
+    assert(isWeekend("Saturday"))
+    assert(isWeekend("Sunday"))
+    assert(!isWeekend("Monday"))
+    assert(!isWeekend("Friday"))
+
+    print("✅ Write some functions passed")
+}`,
         },
       ],
     },
@@ -547,12 +590,30 @@ risky := *nickname`,
           kind: 'exercise',
           title: 'Unwrap four ways',
           steps: [
-            'Write `func findUser(id: Int) -> String?` returning a name for id 1 and nil otherwise.',
-            'Call it and handle the result with `if let`, then `??`. For `guard let`, write a small function like `func welcome(id: Int)` — `guard` needs a function to `return` from.',
-            'Use `Int("42")` (which returns `Int?`) and unwrap it safely.',
+            'Write `func findUser(id: Int) -> String?` returning "Ada" for id 1 and nil otherwise.',
+            'Call it and print the result using `if let`.',
+            'Write `func displayName(id: Int) -> String` that uses `??` to fall back to "Anonymous".',
+            'Write `func welcome(id: Int) -> String` that uses `guard let`: return "Welcome, Ada" for a known user and "Unknown user" otherwise.',
+            'Write `func parseCount(_ text: String) -> Int` that unwraps `Int(text)` safely and returns `0` when the text is not a number.',
           ],
           starter: `func findUser(id: Int) -> String? {
     id == 1 ? "Ada" : nil
+}`,
+          tests: String.raw`do {
+    assert(findUser(id: 1) == "Ada")
+    assert(findUser(id: 2) == nil)
+
+    assert(displayName(id: 1) == "Ada")
+    assert(displayName(id: 99) == "Anonymous")
+
+    assert(welcome(id: 1) == "Welcome, Ada")
+    assert(welcome(id: 99) == "Unknown user")
+
+    assert(parseCount("42") == 42)
+    assert(parseCount("forty-two") == 0)
+    assert(parseCount("") == 0)
+
+    print("✅ Unwrap four ways passed")
 }`,
         },
       ],
@@ -672,10 +733,29 @@ v.Name = "Linus" // u.Name is still "Grace"`,
           kind: 'exercise',
           title: 'See the difference',
           steps: [
-            'Write a `struct Todo { var title: String; var done: Bool }` and a `class TodoRef` with the same fields (it needs an `init`, like `Counter` above).',
-            'Copy each into a second variable, mutate the copy, and print both originals.',
-            'Add a `mutating func toggle()` to the struct. Try calling it on a `let` instance and read the error.',
+            'Write `struct Todo { var title: String; var done: Bool }` and a `class TodoRef` with the same fields (it needs an `init(title:done:)`, like `Counter` above).',
+            'Copy an instance of each into a second variable, mutate the copy, and print both originals.',
+            'Add a `mutating func toggle()` to `Todo` that flips `done`. Try calling it on a `let` instance, read the error and delete the line.',
           ],
+          tests: String.raw`do {
+    let original = Todo(title: "Ship", done: false)
+    var copy = original
+    copy.title = "Changed"
+    assert(original.title == "Ship", "a struct copy must not affect the original")
+
+    let ref = TodoRef(title: "Ship", done: false)
+    let alias = ref
+    alias.title = "Changed"
+    assert(ref.title == "Changed", "class variables should share one instance")
+
+    var toggled = Todo(title: "Test", done: false)
+    toggled.toggle()
+    assert(toggled.done, "toggle() should flip done to true")
+    toggled.toggle()
+    assert(!toggled.done, "toggle() should flip done back")
+
+    print("✅ See the difference passed")
+}`,
         },
       ],
     },
@@ -789,9 +869,24 @@ Priority(rawValue: 3)            // Optional(.high)`,
           title: 'Model a screen\'s state',
           steps: [
             'Create `enum ScreenState` with `idle`, `loading`, `loaded([String])`, `empty`, `failed(String)`.',
-            'Write a `switch` that returns a user-facing message for each case.',
+            'Write `func message(for state: ScreenState) -> String` with a `switch` that returns a different message for each case. Include the item count for `loaded` and the error text for `failed`.',
             'Add a new case and watch the compiler flag the switch.',
           ],
+          tests: String.raw`do {
+    let messages = [
+        message(for: .idle),
+        message(for: .loading),
+        message(for: .loaded(["a", "b", "c"])),
+        message(for: .empty),
+        message(for: .failed("Timed out")),
+    ]
+    assert(messages.allSatisfy { !$0.isEmpty }, "every case needs a message")
+    assert(Set(messages).count == messages.count, "each case needs its own message")
+    assert(messages[2].contains("3"), "loaded should show the item count")
+    assert(messages[4].contains("Timed out"), "failed should show the error text")
+
+    print("✅ Model a screen's state passed")
+}`,
         },
       ],
     },
@@ -883,10 +978,39 @@ maybe, _ := load()`,
           kind: 'exercise',
           title: 'Throw and catch',
           steps: [
-            'Define an `enum ValidationError: Error` with two cases, one carrying a `String`.',
-            'Write `func validate(email: String) throws` that throws for empty or missing "@" (`email.isEmpty`, `email.contains("@")`).',
-            'Call it three ways: `do/catch`, `try?`, and see what `try!` does on bad input.',
+            'Define `enum ValidationError: Error` with two cases: `empty` and `missingAt(String)`, which carries the rejected input.',
+            'Write `func validate(email: String) throws` that throws `.empty` for an empty string and `.missingAt` when there is no "@" (`email.isEmpty`, `email.contains("@")`).',
+            'Call it three ways: `do/catch`, `try?`, and see what `try!` does on bad input. Delete the `try!` line before running the tests.',
           ],
+          tests: String.raw`do {
+    do {
+        try validate(email: "ada@example.com")
+    } catch {
+        assertionFailure("a valid email threw \(error)")
+    }
+
+    do {
+        try validate(email: "")
+        assertionFailure("an empty email should throw")
+    } catch ValidationError.empty {
+        // expected
+    } catch {
+        assertionFailure("wrong error for empty email: \(error)")
+    }
+
+    do {
+        try validate(email: "ada.example.com")
+        assertionFailure("an email without @ should throw")
+    } catch ValidationError.missingAt(let input) {
+        assert(input == "ada.example.com", "the error should carry the input")
+    } catch {
+        assertionFailure("wrong error for missing @: \(error)")
+    }
+
+    assert((try? validate(email: "")) == nil)
+
+    print("✅ Throw and catch passed")
+}`,
         },
       ],
     },
@@ -994,13 +1118,33 @@ let repos = try decoder.decode([Repo].self, from: data)`,
           kind: 'exercise',
           title: 'Decode some JSON',
           steps: [
-            'In a Playground, paste a JSON string of 2–3 objects with snake_case keys.',
-            'Define a `Codable` struct and decode with `.convertFromSnakeCase` — `decode` throws, so use `try` inside `do/catch`.',
-            'Write an `extension` on your struct with a computed `displayName`.',
+            'In a Playground, paste the starter JSON.',
+            'Define `struct Author: Codable` with `id` and `fullName`.',
+            'Write `func decodeAuthors(_ data: Data) throws -> [Author]` using `.convertFromSnakeCase`. Call it on `json` with `try` inside `do/catch`.',
+            'Write an `extension` on `Author` with a computed `displayName` that includes the full name.',
           ],
           starter: `let json = """
 [{"id": 1, "full_name": "Ada Lovelace"}, {"id": 2, "full_name": "Grace Hopper"}]
 """.data(using: .utf8)!`,
+          tests: String.raw`import Foundation
+
+do {
+    let sample = Data(#"[{"id": 7, "full_name": "Alan Turing"}]"#.utf8)
+
+    do {
+        let authors = try decodeAuthors(sample)
+        assert(authors.count == 1)
+        assert(authors[0].id == 7)
+        assert(authors[0].fullName == "Alan Turing")
+        assert(authors[0].displayName.contains("Alan Turing"))
+    } catch {
+        assertionFailure("decoding failed: \(error)")
+    }
+
+    assert((try? decodeAuthors(Data("not json".utf8))) == nil, "bad JSON should throw")
+
+    print("✅ Decode some JSON passed")
+}`,
         },
       ],
     },
@@ -1140,10 +1284,26 @@ loadSettings(func(ok bool) {
           kind: 'exercise',
           title: 'Higher-order functions',
           steps: [
-            'Make an array of 4–5 `Todo` structs (from the Structs lesson) with a mix of `done` values.',
-            'Use `filter`, `map`, and `sorted(by:)` to get the titles of the open todos alphabetically.',
+            'Make an array of 4–5 `Todo` structs (`title`, `done`, from the Structs lesson) with a mix of `done` values.',
+            'Write `func openTitles(_ todos: [Todo]) -> [String]` that uses `filter`, `map` and `sorted` to return the titles of the open todos alphabetically.',
             'Write `func runJob(completion: (Bool) -> Void)` and call it with a trailing closure that prints the result.',
           ],
+          tests: String.raw`do {
+    let input = [
+        Todo(title: "Write demo", done: false),
+        Todo(title: "Buy iPad stand", done: true),
+        Todo(title: "Ask boss", done: false),
+        Todo(title: "Learn closures", done: false),
+    ]
+    assert(openTitles(input) == ["Ask boss", "Learn closures", "Write demo"])
+    assert(openTitles([]) == [])
+
+    var calls = 0
+    runJob { _ in calls += 1 }
+    assert(calls == 1, "runJob should call completion exactly once")
+
+    print("✅ Higher-order functions passed")
+}`,
         },
       ],
     },
@@ -1269,10 +1429,31 @@ final class FeedModel {
           kind: 'exercise',
           title: 'Fetch real data',
           steps: [
-            'Write an `async throws` function that fetches `https://api.github.com/users/apple/repos` and decodes it into a `Codable` struct with just the fields you need (e.g. `id`, `name`).',
+            'Define `struct Repo: Codable` with `id` and `name`.',
+            'Write `func fetchRepos(user: String) async throws -> [Repo]` that fetches `https://api.github.com/users/<user>/repos` and decodes it.',
             'Call it inside `Task { }` in a Playground and print the repo names.',
-            'Use `async let` to fetch two different users in parallel.',
+            'Write `func fetchBoth(_ first: String, _ second: String) async throws -> [[Repo]]` that uses `async let` to fetch two users in parallel.',
           ],
+          tests: String.raw`// Calls the real GitHub API (limited to 60 requests an hour without a token).
+// Wait for the ✅ or ❌ line: the requests finish after the rest has run.
+do {
+    Task {
+        do {
+            let repos = try await fetchRepos(user: "apple")
+            assert(!repos.isEmpty, "apple should have public repos")
+            assert(repos.allSatisfy { !$0.name.isEmpty })
+
+            let both = try await fetchBoth("apple", "swiftlang")
+            assert(both.count == 2)
+            assert(both[0].map(\.id) == repos.map(\.id), "results are in the wrong order")
+            assert(!both[1].isEmpty)
+
+            print("✅ Fetch real data passed")
+        } catch {
+            print("❌ Request or decoding failed: \(error)")
+        }
+    }
+}`,
         },
       ],
     },

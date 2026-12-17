@@ -26,7 +26,16 @@ export type Block =
       answer: number
       explain: string
     }
-  | { kind: 'exercise'; title: string; steps: string[]; starter?: string }
+  | {
+      kind: 'exercise'
+      title: string
+      steps: string[]
+      starter?: string
+      /** Assertions to paste below your solution in an Xcode playground. */
+      tests?: string
+      /** Why there are no tests, when nothing can be asserted. */
+      testNote?: string
+    }
 
 export interface Lesson {
   id: string

@@ -51,6 +51,10 @@ describe('exercises', () => {
     expect(e.steps.length).toBeGreaterThan(0)
     for (const step of e.steps) expect(step.trim()).not.toBe('')
   })
+
+  it.each(exercises.map((e) => [`${e.lesson}: ${e.title}`, e] as const))('%s has tests or says why not', (_name, e) => {
+    expect((e.tests ?? e.testNote)?.trim()).toBeTruthy()
+  })
 })
 
 // Every Swift-language comparison offers a Go version (SwiftUI ones compare to React only).

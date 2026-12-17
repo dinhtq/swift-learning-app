@@ -51,6 +51,72 @@ export const cards: FlashCard[] = [
     lesson: 'basics',
   },
   {
+    id: 'type-inference',
+    deck: 'swift',
+    front: "After `var n = 8`, what happens with `n = \"eight\"`?",
+    options: [
+      "`n` becomes a `String`",
+      "It won't compile, because `n` is an `Int`",
+      "It compiles, but crashes when it runs",
+      "`n` becomes `nil`",
+    ],
+    answer: 1,
+    back: "Swift **infers** the type from the first value, so `n` is an `Int` from then on. Leaving the type off doesn't make it dynamic.",
+    code: `var n = 8        // Int (inferred)
+var price = 8.5  // Double
+n = "eight"      // ❌ compile error`,
+    lesson: 'basics',
+  },
+  {
+    id: 'annotation-needed',
+    deck: 'swift',
+    front: "Which line fails to compile?",
+    options: [
+      "`var n = 8`",
+      "`var name = \"Json\"`",
+      "`var ids = [1, 2]`",
+      "`var items = []`",
+    ],
+    answer: 3,
+    back: "An empty `[]` gives Swift **nothing to infer from**: an array of what? The same goes for a bare `nil`, or a variable with no value yet. Write the type.",
+    code: `var items: [String] = []
+var nickname: String? = nil
+var count: Int          // no value yet`,
+    lesson: 'basics',
+  },
+  {
+    id: 'override-inference',
+    deck: 'swift',
+    front: "You want `total` to start at 8 but be a `Double`. What do you write?",
+    options: [
+      "`var total = 8`",
+      "`var total: Double = 8`",
+      "`var total = 8 as Int`",
+      "`var total: Int = 8.0`",
+    ],
+    answer: 1,
+    back: "A whole number is inferred as `Int` by default. An **annotation** overrides that. Swift won't convert an `Int` variable to `Double` for you later.",
+    code: `var total: Double = 8
+total += 0.5     // ✅ 8.5`,
+    lesson: 'basics',
+  },
+  {
+    id: 'empty-vs-nil-array',
+    deck: 'swift',
+    front: "How does `var a: [String] = []` differ from `var b: [String]? = nil`?",
+    options: [
+      "They're the same thing",
+      "`a` is an empty array; `b` is no array at all",
+      "`a` is `nil` until you append to it",
+      "`b` is an array holding one `nil`",
+    ],
+    answer: 1,
+    back: "`[]` is a real array with **zero items**. `nil` means there's **no array**, and only an optional type (`?`) can hold it.",
+    code: `a.append("Fizz")   // ✅ one item
+b?.append("Fizz")  // does nothing: b is still nil`,
+    lesson: 'optionals',
+  },
+  {
     id: 'optional-meaning',
     deck: 'swift',
     front: "What does the `?` in `String?` actually mean?",

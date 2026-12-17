@@ -354,10 +354,28 @@ export const capstoneModule: Module = {
           kind: 'exercise',
           title: 'Milestone 1 — Model & list',
           steps: [
-            '`struct Item: Identifiable, Codable, Hashable` with an `enum Status` (Structs, Enums, Protocols).',
-            '`@Observable` store held in `@State` at the App level and injected via `.environment` (Observable).',
+            '`enum Status: String, Codable, CaseIterable { case todo, doing, done }` and `struct Item: Identifiable, Codable, Hashable` with `var id = UUID()`, `var title: String`, `var status: Status` (Structs, Enums, Protocols).',
+            '`@Observable` `ItemStore` with `var items: [Item]` (starting empty), `add(_ title: String)` (new items are `.todo`) and `delete(at offsets: IndexSet)`. Hold it in `@State` at the App level and inject it via `.environment` (Observable).',
             'Render items in a `List` + `ForEach` with swipe-to-delete via `.onDelete` (Navigation).',
           ],
+          tests: String.raw`// Paste Status, Item and ItemStore above.
+import SwiftUI
+
+do {
+    let store = ItemStore()
+    assert(store.items.isEmpty, "a new store starts empty")
+
+    store.add("Sketch")
+    store.add("Build")
+    assert(store.items.map(\.title) == ["Sketch", "Build"])
+    assert(store.items.allSatisfy { $0.status == .todo })
+    assert(store.items[0].id != store.items[1].id)
+
+    store.delete(at: IndexSet(integer: 0))
+    assert(store.items.map(\.title) == ["Build"])
+
+    print("✅ Milestone 1 passed")
+}`,
         },
         {
           kind: 'exercise',
@@ -367,6 +385,7 @@ export const capstoneModule: Module = {
             'Detail view uses `@Bindable` to edit an item with `TextField`, `Picker`, `DatePicker` (State, Observable).',
             'Run on iPhone, iPad and Mac. Fix any layout issues with size classes (One stack).',
           ],
+          testNote: 'No test code: this milestone is all layout and navigation, so check it on each device.',
         },
         {
           kind: 'exercise',
@@ -374,8 +393,32 @@ export const capstoneModule: Module = {
           steps: [
             'Load seed data from a JSON endpoint with `async throws` + `Codable` in `.task` (Concurrency, Errors).',
             'Show a `ProgressView` / `ContentUnavailableView` based on a `LoadState` enum (Enums, Navigation).',
-            'Persist locally with a Codable `save()` / `load()`, saving when `scenePhase` hits `.background` (Lifecycle). SwiftData is a stretch goal beyond this guide.',
+            'Add `save(to url: URL) throws` and `load(from url: URL) throws` to `ItemStore`, and save to a file in the documents directory when `scenePhase` hits `.background` (Lifecycle). SwiftData is a stretch goal beyond this guide.',
           ],
+          tests: String.raw`// Paste your Milestone 1 types above, including save(to:) and load(from:).
+// Covers persistence only: check loading states in the app.
+import Foundation
+
+do {
+    let file = URL.temporaryDirectory.appending(path: "items-\(UUID().uuidString).json")
+
+    let writer = ItemStore()
+    writer.add("Persist me")
+
+    do {
+        try writer.save(to: file)
+
+        let reader = ItemStore()
+        try reader.load(from: file)
+        assert(reader.items == writer.items, "loaded items should match saved items")
+        print("✅ Milestone 3 persistence passed")
+    } catch {
+        assertionFailure("save or load failed: \(error)")
+    }
+
+    assert((try? ItemStore().load(from: file.appendingPathExtension("missing"))) == nil,
+           "loading a missing file should throw")
+}`,
         },
         {
           kind: 'exercise',
@@ -385,6 +428,7 @@ export const capstoneModule: Module = {
             'Write 3 Swift Testing tests for the store (Tooling).',
             'Run on your physical iPad; set up TestFlight if the demo needs to leave your hands (Signing).',
           ],
+          testNote: 'No test code: here you write the tests yourself with Swift Testing, which runs in an Xcode project (⌘U), not in a playground.',
         },
         {
           kind: 'callout',

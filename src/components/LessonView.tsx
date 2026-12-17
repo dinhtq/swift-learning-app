@@ -108,6 +108,13 @@ export function LessonView({ lesson, dark, quiz, setQuiz, completed, toggleCompl
               ))}
             </ol>
             {b.starter && <CodeBlock code={b.starter} lang="swift" label="Starter" dark={dark} />}
+            {b.tests && (
+              <>
+                <p>Paste this below your solution in the playground and run it.</p>
+                <CodeBlock code={b.tests} lang="swift" label="Tests" dark={dark} />
+              </>
+            )}
+            {b.testNote && <p>{b.testNote}</p>}
           </section>
         )
     }

@@ -80,9 +80,19 @@ export const Default = () => <Greeting name="Json" />`,
           title: 'First custom view',
           steps: [
             'Create a new iOS App project in Xcode (Interface: SwiftUI).',
-            'Make a `ProfileCard` view with an SF Symbol (`Image(systemName: "person.circle")`), name and title.',
+            'Make a `ProfileCard` view with `let name: String` and `let title: String`, showing an SF Symbol (`Image(systemName: "person.circle")`), the name and the title.',
             'Add two `#Preview`s with different names. Toggle dark mode in the canvas.',
           ],
+          tests: String.raw`// Paste your ProfileCard struct above (without the #Preview blocks).
+import SwiftUI
+
+do {
+    let card = ProfileCard(name: "Ada", title: "Engineer")
+    assert(card.name == "Ada")
+    assert(card.title == "Engineer")
+
+    print("✅ First custom view passed (check the layout in the preview)")
+}`,
         },
       ],
     },
@@ -176,10 +186,26 @@ function ResetButton({ setCount }:
           kind: 'exercise',
           title: 'Form with bindings',
           steps: [
-            'Build a view with `@State` for name (String), notifications (Bool), and volume (Double).',
+            'Build a `PreferencesForm` view with `@State` for name (String), notifications (Bool), and volume (Double).',
             'Wire them to `TextField`, `Toggle`, and `Slider` inside a `Form`.',
-            'Extract the Toggle into a child view that takes a `@Binding var isOn: Bool`.',
+            'Extract the Toggle into a child view `NotificationToggle` that takes a `@Binding var isOn: Bool`.',
           ],
+          tests: String.raw`// Paste PreferencesForm and NotificationToggle above.
+import SwiftUI
+
+do {
+    var flag = false
+    let binding = Binding(get: { flag }, set: { flag = $0 })
+    let toggle = NotificationToggle(isOn: binding)
+
+    assert(toggle.isOn == false)
+    toggle.isOn = true
+    assert(flag, "writing through the @Binding should update the parent's value")
+
+    _ = PreferencesForm()
+
+    print("✅ Form with bindings passed (check the controls in the preview)")
+}`,
         },
       ],
     },
@@ -269,10 +295,28 @@ function TaskListView() {
           kind: 'exercise',
           title: 'Shared store',
           steps: [
-            'Create an `@Observable` `NotesStore` with an array of notes and `add`/`delete` methods.',
+            'Define `struct Note: Identifiable` with `let id = UUID()` and `var text: String`.',
+            'Create an `@Observable` `NotesStore` with `var notes: [Note]` (starting empty), `add(_ text: String)` and `delete(_ note: Note)`.',
             'Inject it at the `App` level with `.environment(...)`.',
             'Read it in two separate views (a list and a count badge) and confirm both update.',
           ],
+          tests: String.raw`// Paste Note and NotesStore above.
+import Foundation
+import Observation
+
+do {
+    let store = NotesStore()
+    assert(store.notes.isEmpty, "a new store starts empty")
+
+    store.add("First")
+    store.add("Second")
+    assert(store.notes.map(\.text) == ["First", "Second"])
+
+    store.delete(store.notes[0])
+    assert(store.notes.map(\.text) == ["Second"])
+
+    print("✅ Shared store passed")
+}`,
         },
       ],
     },
@@ -348,6 +392,7 @@ Text("B")
             'Swap the order of `.padding()` and `.background()` and compare in the preview.',
             'Set the preview\'s Dynamic Type to a large size and check nothing clips.',
           ],
+          testNote: 'No test code: this one is about how it looks, so check it in the preview.',
         },
       ],
     },
@@ -468,10 +513,22 @@ struct ContactListView: View {
           kind: 'exercise',
           title: 'Adaptive master–detail',
           steps: [
-            'Build the `RootView` above with 10 sample contacts.',
+            'Build the `RootView` above, with a `let sampleContacts: [Contact]` of 10 different names.',
             'Run it on an iPhone simulator, then an iPad simulator. Rotate the iPad.',
             'Add your Mac as a destination (Mac Catalyst or "Designed for iPad") and run it there.',
           ],
+          tests: String.raw`// Paste Contact, sampleContacts and RootView above.
+import SwiftUI
+
+do {
+    assert(sampleContacts.count == 10, "expected 10 contacts")
+    assert(Set(sampleContacts.map(\.name)).count == 10, "names should be different")
+    assert(Set(sampleContacts.map(\.id)).count == 10, "ids should be unique")
+
+    _ = RootView(contacts: sampleContacts)
+
+    print("✅ Adaptive master–detail passed (check navigation in the simulator)")
+}`,
         },
       ],
     },
