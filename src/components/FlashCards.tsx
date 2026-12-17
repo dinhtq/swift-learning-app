@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { cards, decks, type DeckId } from '../content/cards'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { cards, decks } from '../content/cards'
 import { CodeBlock } from './CodeBlock'
 import { Inline } from './Inline'
 import { buildQueue, scheduleReview, shuffled, type Slot } from './reviewQueue'
+import { loadRun, saveRun, type DeckFilter } from './savedRun'
 
 /** `known` = answered right, `again` = answered wrong (review it). */
 export type CardMark = 'known' | 'again'
-
-type DeckFilter = DeckId | 'all'
 
 const deckById = Object.fromEntries(decks.map((d) => [d.id, d]))
 const cardById = new Map(cards.map((c) => [c.id, c]))
@@ -30,22 +29,45 @@ export function FlashCards({
   resetMarks: () => void
   openLesson: (id: string) => void
 }) {
-  const [deck, setDeck] = useState<DeckFilter>('all')
-  const [hideKnown, setHideKnown] = useState(false)
-  const [order, setOrder] = useState<string[]>(() => cards.map((c) => c.id))
+  /** How the page was left last time. */
+  const [saved] = useState(loadRun)
+  const [deck, setDeck] = useState<DeckFilter>(saved.deck)
+  const [hideKnown, setHideKnown] = useState(saved.hideKnown)
+  const [order, setOrder] = useState<string[]>(saved.order)
   /** The run: one slot per card, plus a repeat slot for each miss. */
-  const [queue, setQueue] = useState<Slot[]>(() => buildQueue(cards))
+  const [queue, setQueue] = useState<Slot[]>(saved.queue)
   /** This run's picks: slot key → original option index. */
-  const [picked, setPicked] = useState<Record<string, number>>({})
+  const [picked, setPicked] = useState<Record<string, number>>(saved.picked)
   /** This run's first and latest result for each answered card. */
-  const [results, setResults] = useState<Record<string, { first: boolean; last: boolean }>>({})
-  const [flipped, setFlipped] = useState<Set<string>>(() => new Set())
-  const [active, setActive] = useState(0)
+  const [results, setResults] = useState<Record<string, { first: boolean; last: boolean }>>(saved.results)
+  const [flipped, setFlipped] = useState<Set<string>>(() => new Set(saved.flipped))
+  const [active, setActive] = useState(saved.active)
   const scroller = useRef<HTMLDivElement>(null)
   const flipTimers = useRef(new Map<string, number>())
 
   // Snapshot of known cards when "Hide known" is turned on, so answering doesn't yank cards away.
-  const [hiddenSnapshot, setHiddenSnapshot] = useState<Set<string>>(() => new Set())
+  const [hiddenSnapshot, setHiddenSnapshot] = useState<Set<string>>(() => new Set(saved.hidden))
+
+  // Jump straight back to the card you were on, before the first paint.
+  useLayoutEffect(() => {
+    const el = scroller.current
+    el?.scrollTo({ top: saved.active * el.clientHeight, behavior: 'instant' })
+  }, [saved])
+
+  useEffect(() => {
+    saveRun({
+      deck,
+      hideKnown,
+      hidden: [...hiddenSnapshot],
+      order,
+      queue,
+      picked,
+      results,
+      flipped: [...flipped],
+      active,
+      activeKey: queue[active]?.key ?? null,
+    })
+  }, [deck, hideKnown, hiddenSnapshot, order, queue, picked, results, flipped, active])
 
   useEffect(() => {
     const timers = flipTimers.current
@@ -341,7 +363,9 @@ export function FlashCards({
               <button
                 className="link-btn"
                 onClick={() => {
-                  if (window.confirm('Clear all flash-card results?')) resetMarks()
+                  if (!window.confirm('Clear all flash-card results?')) return
+                  resetMarks()
+                  restart()
                 }}
               >
                 Clear results
