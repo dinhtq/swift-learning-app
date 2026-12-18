@@ -69,6 +69,19 @@ describe('go comparisons', () => {
   })
 })
 
+// The concurrency module's comparisons also offer Go, except the SwiftUI one (React only).
+describe('concurrency go comparisons', () => {
+  const compares = modules
+    .find((m) => m.id === 'concurrency')!
+    .lessons.flatMap((l) => l.blocks.flatMap((b) => (b.kind === 'compare' ? [{ lesson: l.id, ...b }] : [])))
+    .filter((c) => c.tsLang !== 'tsx')
+
+  it.each(compares.map((c, i) => [`${c.lesson} #${i}`, c] as const))('%s has a Go snippet and note', (_n, c) => {
+    expect(c.go?.trim()).toBeTruthy()
+    expect(c.goNote?.trim()).toBeTruthy()
+  })
+})
+
 // Guards the "only practice what has been taught" ordering in the Swift module.
 describe('teaching order', () => {
   const order = modules.find((m) => m.id === 'swift')!.lessons.map((l) => l.id)
@@ -83,8 +96,22 @@ describe('teaching order', () => {
   it('teaches error handling before protocols (Codable decoding uses try)', () => {
     expect(before('errors', 'protocols')).toBe(true)
   })
+})
+
+// Concurrency is its own module, taught after the language and before SwiftUI (which uses .task).
+describe('concurrency module order', () => {
+  const order = allLessons.map((l) => l.id)
+  const before = (a: string, b: string) => order.indexOf(a) < order.indexOf(b)
+
   it('teaches closures before concurrency', () => {
     expect(before('functions-closures', 'concurrency')).toBe(true)
+  })
+  it('teaches the models lesson before async/await, then actors', () => {
+    expect(before('concurrency-models', 'concurrency')).toBe(true)
+    expect(before('concurrency', 'actors')).toBe(true)
+  })
+  it('teaches concurrency before SwiftUI, which relies on .task', () => {
+    expect(before('concurrency-swiftui', 'views')).toBe(true)
   })
 })
 

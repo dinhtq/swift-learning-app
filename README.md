@@ -21,19 +21,20 @@
 ## 🗺️ The journey
 
 ```text
-  ┌───────────┐     ┌───────────┐     ┌───────────┐     ┌───────────┐
-  │    M1     │     │    M2     │     │    M3     │     │    M4     │
-  │   Swift   │ ──▶ │  SwiftUI  │ ──▶ │ Platform  │ ──▶ │ Capstone  │
-  │11 lessons │     │ 5 lessons │     │ 6 lessons │     │ 1 lesson  │
-  └───────────┘     └───────────┘     └───────────┘     └───────────┘
+  ┌───────────┐     ┌───────────┐     ┌───────────┐     ┌───────────┐     ┌───────────┐
+  │    M1     │     │    M2     │     │    M3     │     │    M4     │     │    M5     │
+  │   Swift   │ ──▶ │Concurrency│ ──▶ │  SwiftUI  │ ──▶ │ Platform  │ ──▶ │ Capstone  │
+  │10 lessons │     │ 7 lessons │     │ 5 lessons │     │ 6 lessons │     │ 1 lesson  │
+  └───────────┘     └───────────┘     └───────────┘     └───────────┘     └───────────┘
 ```
 
 | | Module | You'll cover |
 |---|---|---|
-| **M1** | Swift, the language | Types, control flow, functions, optionals, structs vs classes, enums, errors, protocols, closures, concurrency |
-| **M2** | SwiftUI, the UI model | Views, `@State` & `@Binding`, `@Observable`, layout, lists & navigation |
-| **M3** | Apple's platform model | App lifecycle, sandbox, signing, tooling, design |
-| **M4** | Capstone path | A build plan for a demo-ready app |
+| **M1** | Swift, the language | Types, control flow, functions, optionals, structs vs classes, enums, errors, protocols, closures |
+| **M2** | Concurrency | Event loop vs thread pool, `async`/`await`, structured concurrency & cancellation, actors, `Sendable`, `AsyncStream`, concurrency in SwiftUI |
+| **M3** | SwiftUI, the UI model | Views, `@State` & `@Binding`, `@Observable`, layout, lists & navigation |
+| **M4** | Apple's platform model | App lifecycle, sandbox, signing, tooling, design |
+| **M5** | Capstone path | A build plan for a demo-ready app |
 
 ## 🚀 Run it
 
@@ -85,8 +86,9 @@ All lessons are plain data in `src/content/`:
   ├── types.ts       block and lesson types
   ├── index.ts       module order
   ├── swift.ts       M1 · Swift, the language
-  ├── swiftui.ts     M2 · SwiftUI
-  └── platform.ts    M3 + M4 · platform model and capstone
+  ├── concurrency.ts M2 · Concurrency
+  ├── swiftui.ts     M3 · SwiftUI
+  └── platform.ts    M4 + M5 · platform model and capstone
 ```
 
 Each lesson is a list of blocks: `text`, `list`, `code`, `compare`, `callout`, `table`, `quiz`, `exercise`. See `src/content/types.ts`. Inline text supports `**bold**`, `` `code` `` and `[links](url)`.
