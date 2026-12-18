@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { cards, decks } from '../content/cards'
+import { CardPrompt } from './CardPrompt'
 import { CodeBlock } from './CodeBlock'
 import { Inline } from './Inline'
 import { buildQueue, scheduleReview, shuffled, type Slot } from './reviewQueue'
@@ -261,9 +262,7 @@ export function FlashCards({
                       </span>
                       {count}
                     </div>
-                    <p className="reel-prompt">
-                      <Inline text={card.front} />
-                    </p>
+                    <CardPrompt front={card.front} />
                     <ol className="reel-options">
                       {slot.options.map((oi, pos) => {
                         const state = !answered

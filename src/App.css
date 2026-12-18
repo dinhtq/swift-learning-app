@@ -265,6 +265,9 @@
 .prose-list li {
   margin-bottom: 6px;
 }
+.inline-code.is-short {
+  white-space: nowrap;
+}
 .inline-code {
   font-size: 0.88em;
   padding: 0.1em 0.35em;
@@ -987,6 +990,42 @@ tr:last-child td {
 }
 .reel-front .reel-prompt {
   margin: auto 0 20px;
+}
+/* A code statement above the question, instead of boxed fragments inside it. */
+.reel-prompt-group {
+  margin: auto 0 20px;
+  min-width: 0;
+}
+.reel-snippet {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgb(8 10 18 / 0.72);
+  border: 1px solid rgb(255 255 255 / 0.14);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05);
+  font-family: 'SF Mono', ui-monospace, Menlo, Consolas, monospace;
+  font-size: clamp(13px, 3.4vw, 15px);
+  line-height: 1.55;
+  letter-spacing: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.reel-front .reel-prompt.reel-prompt-sub {
+  margin: 0;
+  font-size: clamp(19px, 3.2vh, 24px);
+}
+/* Code inside the question reads as a quiet chip, not a second headline. */
+.reel-prompt .inline-code {
+  font-size: 0.78em;
+  font-weight: 600;
+  letter-spacing: 0;
+  padding: 0.12em 0.4em;
+  border: none;
+  border-radius: 6px;
+  background: rgb(8 10 18 / 0.34);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 .reel-options {
   list-style: none;

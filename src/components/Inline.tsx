@@ -15,7 +15,11 @@ export function Inline({ text }: { text: string }) {
           <Inline text={tok.slice(2, -2)} />
         </strong>,
       )
-    else if (tok.startsWith('`')) out.push(<code key={k++} className="inline-code">{tok.slice(1, -1)}</code>)
+    else if (tok.startsWith('`')) out.push(
+        <code key={k++} className={`inline-code${tok.length <= 18 ? ' is-short' : ''}`}>
+          {tok.slice(1, -1)}
+        </code>,
+      )
     else {
       const [, label, href] = tok.match(/\[([^\]]+)\]\(([^)]+)\)/)!
       out.push(
