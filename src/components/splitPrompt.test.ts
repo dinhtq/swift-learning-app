@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { splitPrompt } from './cardPrompt'
+import { splitPrompt } from './splitPrompt'
 import { cards } from '../content/cards'
 
 describe('splitPrompt', () => {

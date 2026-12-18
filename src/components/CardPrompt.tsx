@@ -1,6 +1,6 @@
 import { Highlight, themes } from 'prism-react-renderer'
 import { Inline } from './Inline'
-import { splitPrompt } from './cardPrompt'
+import { splitPrompt } from './splitPrompt'
 
 /** The question on a card's front: a leading code statement becomes its own block. */
 export function CardPrompt({ front }: { front: string }) {
