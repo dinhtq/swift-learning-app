@@ -682,6 +682,70 @@ tr:last-child td {
   font-size: 12px;
   font-weight: 700;
 }
+.persona {
+  margin: 8px 0 24px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.persona-role {
+  display: block;
+  margin: 4px 0 6px;
+  font-size: 17px;
+}
+.persona p {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.persona-questions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.persona-questions li {
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 600;
+}
+.build-loop.bets {
+  grid-template-columns: repeat(3, 1fr);
+}
+.guardrails {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.guardrails li {
+  margin: 2px 0;
+}
+.bet-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.bet-tag {
+  padding: 2px 8px;
+  border: none;
+  border-radius: 99px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bet-tag:hover {
+  color: var(--accent);
+}
 .mission {
   margin: 28px 0;
   padding: 22px 24px;
@@ -798,7 +862,8 @@ tr:last-child td {
   font-size: 14px;
 }
 @media (max-width: 1100px) {
-  .build-loop {
+  .build-loop,
+  .build-loop.bets {
     grid-template-columns: repeat(2, 1fr);
   }
 }

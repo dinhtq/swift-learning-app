@@ -6,6 +6,8 @@ import { BuildTrack } from './components/BuildTrack'
 import { FlashCards, type CardMark } from './components/FlashCards'
 import { cards } from './content/cards'
 import { allBuildKeys } from './content/build'
+
+const buildKeySet = new Set(allBuildKeys)
 import './App.css'
 
 const STORE_KEY = 'swift-guide:v1'
@@ -150,7 +152,7 @@ export default function App() {
       return { ...p, quiz }
     })
 
-  const buildDone = progress.build ?? []
+  const buildDone = (progress.build ?? []).filter((k) => buildKeySet.has(k))
   const buildPct = Math.round((buildDone.length / allBuildKeys.length) * 100)
   const toggleCheck = (key: string) =>
     setProgress((p) => {

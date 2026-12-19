@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { allLessons } from '../content'
-import { buildLoop, missionKeys, missions } from '../content/build'
+import { bets, buildLoop, guardrails, missionKeys, missions, persona } from '../content/build'
 import { Inline } from './Inline'
 
 interface Props {
@@ -10,6 +10,11 @@ interface Props {
 }
 
 const lessonTitle = new Map(allLessons.map((l) => [l.id, l.title]))
+const betTitle = new Map(bets.map((b) => [b.id, b.title]))
+
+function scrollToBet(id: number) {
+  document.getElementById(`bet-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+}
 
 export function BuildTrack({ checks, toggleCheck, openLesson }: Props) {
   const done = new Set(checks)
@@ -27,13 +32,38 @@ export function BuildTrack({ checks, toggleCheck, openLesson }: Props) {
   return (
     <article className="lesson build">
       <header className="lesson-head">
-        <div className="eyebrow">Build track · threat-intel demo</div>
+        <div className="eyebrow">Build track · counter-adversary command</div>
         <h1>Learn by shipping</h1>
         <p className="lead">
-          Skip the syllabus. Build the demo one screen at a time, and open a lesson only when you get stuck. Each
-          mission ends with something running on a real device.
+          Build a phone-first command app for an intel leader who oversees AI agents and human hunters. Ship one
+          screen at a time, and open a lesson only when you get stuck. Each mission ends with something running on a
+          real device.
         </p>
       </header>
+
+      <section className="persona">
+        <div className="block-label">Who it’s for</div>
+        <strong className="persona-role">{persona.role}</strong>
+        <p>{persona.summary}</p>
+        <ul className="persona-questions">
+          {persona.questions.map((q) => (
+            <li key={q}>{q}</li>
+          ))}
+        </ul>
+      </section>
+
+      <div className="mission-sub">Where the puck is going · your bets, not facts</div>
+      <ol className="build-loop bets">
+        {bets.map((b) => (
+          <li key={b.id} id={`bet-${b.id}`}>
+            <span className="build-loop-n">{b.id}</span>
+            <strong>{b.title}</strong>
+            <span>{b.body}</span>
+          </li>
+        ))}
+      </ol>
+
+      <div className="mission-sub">The loop</div>
 
       <ol className="build-loop">
         {buildLoop.map((s, i) => (
@@ -51,6 +81,17 @@ export function BuildTrack({ checks, toggleCheck, openLesson }: Props) {
           Pick an app whose craft you admire, rebuild one of its screens pixel for pixel, then swap in your threat data.
           Copying great work is the fastest way to train your eye and learn the APIs behind the polish.
         </div>
+      </aside>
+
+      <aside className="callout callout-info">
+        <div className="callout-title">Demo rules</div>
+        <ul className="guardrails">
+          {guardrails.map((g) => (
+            <li key={g}>
+              <Inline text={g} />
+            </li>
+          ))}
+        </ul>
       </aside>
 
       {missions.map((m, mi) => {
@@ -72,6 +113,15 @@ export function BuildTrack({ checks, toggleCheck, openLesson }: Props) {
                   {complete && <span className="mission-badge done">Shipped ✓</span>}
                 </div>
                 <h2>{m.title}</h2>
+                {m.bets.length > 0 && (
+                  <div className="bet-tags">
+                    {m.bets.map((id) => (
+                      <button key={id} className="bet-tag" onClick={() => scrollToBet(id)}>
+                        Bet {id} · {betTitle.get(id)}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
               <span className="nav-count">
                 {count}/{keys.length}

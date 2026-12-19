@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { allLessons } from './index'
-import { allBuildKeys, missions } from './build'
+import { allBuildKeys, bets, missions } from './build'
 
 describe('build track', () => {
   it('has unique mission ids', () => {
@@ -18,5 +18,10 @@ describe('build track', () => {
     expect(m.build.length).toBeGreaterThan(0)
     expect(m.sketch.trim()).not.toBe('')
     expect(m.polish.trim()).not.toBe('')
+  })
+
+  it('points every mission only at real bets', () => {
+    const betIds = new Set(bets.map((b) => b.id))
+    for (const m of missions) for (const id of m.bets) expect(betIds.has(id), `${m.id} → bet ${id}`).toBe(true)
   })
 })
