@@ -2,9 +2,10 @@ import { swiftModule } from './swift'
 import { concurrencyModule } from './concurrency'
 import { swiftuiModule } from './swiftui'
 import { platformModule, capstoneModule } from './platform'
+import { patternsModule } from './patterns'
 import type { Block, Lesson, Module } from './types'
 
-export const modules: Module[] = [swiftModule, concurrencyModule, swiftuiModule, platformModule, capstoneModule]
+export const modules: Module[] = [swiftModule, concurrencyModule, swiftuiModule, platformModule, patternsModule, capstoneModule]
 
 export interface FlatLesson extends Lesson {
   moduleId: string
