@@ -289,3 +289,42 @@ export function missionKeys(m: Mission): string[] {
 }
 
 export const allBuildKeys = missions.flatMap(missionKeys)
+
+export type MissionStatus = 'todo' | 'active' | 'done'
+
+export interface MissionProgress {
+  checked: number
+  total: number
+  status: MissionStatus
+}
+
+/** A mission counts as done only when you mark it complete; checked steps show how far along it is. */
+export function missionProgress(m: Mission, checks: Set<string>, done: Set<string>): MissionProgress {
+  const keys = missionKeys(m)
+  const isDone = done.has(m.id)
+  const checked = isDone ? keys.length : keys.filter((k) => checks.has(k)).length
+  return { checked, total: keys.length, status: isDone ? 'done' : checked > 0 ? 'active' : 'todo' }
+}
+
+/**
+ * Where you left off: the last mission you opened unless it's done, then the
+ * first mission already in progress, then the first one not started.
+ */
+export function resumeMission(statusOf: (m: Mission) => MissionStatus, last?: string): Mission | undefined {
+  const lastMission = missions.find((m) => m.id === last)
+  if (lastMission && statusOf(lastMission) !== 'done') return lastMission
+  return missions.find((m) => statusOf(m) === 'active') ?? missions.find((m) => statusOf(m) !== 'done')
+}
+
+export type BuildRoute = { kind: 'missions' } | { kind: 'strategy' } | { kind: 'mission'; mission: Mission }
+
+/** `#/build` → missions, `#/build/strategy` → strategy, `#/build/<mission-id>` → that mission. */
+export function parseBuildRoute(hash: string): BuildRoute {
+  const seg = hash.match(/^#\/?build(?:\/([\w-]+))?/)?.[1]
+  if (seg === 'strategy') return { kind: 'strategy' }
+  const mission = missions.find((m) => m.id === seg)
+  return mission ? { kind: 'mission', mission } : { kind: 'missions' }
+}
+
+export const missionHref = (id: string) => `#/build/${id}`
+

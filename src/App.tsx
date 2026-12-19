@@ -5,9 +5,7 @@ import { StepNav } from './components/StepNav'
 import { BuildTrack } from './components/BuildTrack'
 import { FlashCards, type CardMark } from './components/FlashCards'
 import { cards } from './content/cards'
-import { allBuildKeys } from './content/build'
-
-const buildKeySet = new Set(allBuildKeys)
+import { allBuildKeys, missionProgress, missions, parseBuildRoute, resumeMission } from './content/build'
 import './App.css'
 
 const STORE_KEY = 'swift-guide:v1'
@@ -19,8 +17,20 @@ interface Progress {
   navCollapsed?: boolean
   /** Checked Build-track steps, as `missionId:step` keys. */
   build?: string[]
+  /** Build missions marked complete. */
+  buildMissions?: string[]
+  /** The Build mission opened most recently, for "pick up where you left off". */
+  buildLast?: string
   /** Flash-card marks by card id. */
   cards?: Record<string, CardMark>
+}
+
+/** Remember the Build mission in the URL as the one you left off on. */
+function withLastMission(p: Progress, hash: string): Progress {
+  const r = parseBuildRoute(hash)
+  return r.kind === 'mission' && /^#\/?build\//.test(hash) && p.buildLast !== r.mission.id
+    ? { ...p, buildLast: r.mission.id }
+    : p
 }
 
 function loadProgress(): Progress {
@@ -48,11 +58,14 @@ function currentIdFromHash() {
 }
 
 export default function App() {
-  const [progress, setProgress] = useState<Progress>(loadProgress)
+  const [progress, setProgress] = useState<Progress>(() => withLastMission(loadProgress(), window.location.hash))
   const [currentId, setCurrentId] = useState(currentIdFromHash)
   const [navOpen, setNavOpen] = useState(false)
   const [view, setView] = useState<View>(viewFromHash)
-  const [fromBuild, setFromBuild] = useState(false)
+  const [hash, setHash] = useState(window.location.hash)
+  /** The Build page a lesson was opened from, so "Back" returns to that mission. */
+  const [fromBuild, setFromBuild] = useState<string | null>(null)
+  const buildRoute = useMemo(() => parseBuildRoute(hash), [hash])
 
   const systemDark = useMemo(() => window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false, [])
   const dark = progress.theme ? progress.theme === 'dark' : systemDark
@@ -73,6 +86,8 @@ export default function App() {
     const onHash = () => {
       setCurrentId(currentIdFromHash())
       setView(viewFromHash())
+      setHash(window.location.hash)
+      setProgress((p) => withLastMission(p, window.location.hash))
       window.scrollTo({ top: 0 })
     }
     window.addEventListener('hashchange', onHash)
@@ -87,29 +102,34 @@ export default function App() {
 
   const goBuild = useCallback(() => {
     window.location.hash = '/build'
-    setFromBuild(false)
+    setFromBuild(null)
     setNavOpen(false)
     window.scrollTo({ top: 0 })
   }, [])
 
   const goCards = useCallback(() => {
     window.location.hash = '/flash-cards'
-    setFromBuild(false)
+    setFromBuild(null)
     setNavOpen(false)
   }, [])
 
   const openLesson = (id: string) => {
-    setFromBuild(true)
+    setFromBuild(window.location.hash)
     go(id)
   }
 
+  const backToBuild = () => {
+    window.location.hash = fromBuild ?? '/build'
+    setFromBuild(null)
+  }
+
   const openLessonFromCards = (id: string) => {
-    setFromBuild(false)
+    setFromBuild(null)
     go(id)
   }
 
   const showLessons = () => {
-    setFromBuild(false)
+    setFromBuild(null)
     go(currentId)
   }
 
@@ -152,8 +172,18 @@ export default function App() {
       return { ...p, quiz }
     })
 
-  const buildDone = (progress.build ?? []).filter((k) => buildKeySet.has(k))
-  const buildPct = Math.round((buildDone.length / allBuildKeys.length) * 100)
+  const buildChecks = progress.build ?? []
+  const buildMissionsDone = progress.buildMissions ?? []
+  const checkSet = new Set(buildChecks)
+  const missionDoneSet = new Set(buildMissionsDone)
+  const buildStepsDone = missions.reduce((n, m) => n + missionProgress(m, checkSet, missionDoneSet).checked, 0)
+  const buildPct = Math.round((buildStepsDone / allBuildKeys.length) * 100)
+  const resume = resumeMission((m) => missionProgress(m, checkSet, missionDoneSet).status, progress.buildLast)
+  const toggleMission = (id: string) =>
+    setProgress((p) => {
+      const d = p.buildMissions ?? []
+      return { ...p, buildMissions: d.includes(id) ? d.filter((x) => x !== id) : [...d, id] }
+    })
   const toggleCheck = (key: string) =>
     setProgress((p) => {
       const b = p.build ?? []
@@ -174,7 +204,7 @@ export default function App() {
 
   const reset = () => {
     if (window.confirm('Reset all progress and quiz answers?'))
-      setProgress((p) => ({ completed: [], quiz: {}, theme: p.theme, navCollapsed: p.navCollapsed, build: p.build, cards: p.cards }))
+      setProgress((p) => ({ completed: [], quiz: {}, theme: p.theme, navCollapsed: p.navCollapsed, build: p.build, buildMissions: p.buildMissions, buildLast: p.buildLast, cards: p.cards }))
   }
 
   const shownPct = view === 'build' ? buildPct : view === 'cards' ? cardsPct : pct
@@ -228,7 +258,7 @@ export default function App() {
             className="progress"
             title={
               view === 'build'
-                ? `${buildDone.length} of ${allBuildKeys.length} build steps`
+                ? `${missionDoneSet.size} of ${missions.length} missions complete · ${buildStepsDone} of ${allBuildKeys.length} steps`
                 : view === 'cards'
                   ? `${knownCards} of ${cards.length} cards known`
                   : `${progress.completed.length} of ${allLessons.length} lessons`
@@ -261,7 +291,7 @@ export default function App() {
               </span>
               <span>
                 <strong>Build track</strong>
-                <small>Learn by shipping the demo</small>
+                <small>{resume ? `Next: ${resume.title}` : 'All missions complete'}</small>
               </span>
               <span className="nav-count">{buildPct}%</span>
             </button>
@@ -313,12 +343,20 @@ export default function App() {
               openLesson={openLessonFromCards}
             />
           ) : view === 'build' ? (
-            <BuildTrack checks={buildDone} toggleCheck={toggleCheck} openLesson={openLesson} />
+            <BuildTrack
+              route={buildRoute}
+              checks={buildChecks}
+              missionsDone={buildMissionsDone}
+              lastMission={progress.buildLast}
+              toggleCheck={toggleCheck}
+              toggleMission={toggleMission}
+              openLesson={openLesson}
+            />
           ) : (
             <>
               {fromBuild && (
-                <button className="back-to-build" onClick={goBuild}>
-                  ← Back to Build track
+                <button className="back-to-build" onClick={backToBuild}>
+                  ← Back to {fromBuild && parseBuildRoute(fromBuild).kind === 'mission' ? 'mission' : 'Build track'}
                 </button>
               )}
               <LessonView
