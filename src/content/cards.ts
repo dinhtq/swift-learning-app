@@ -258,6 +258,147 @@ name = nil                 // empty box`,
     lesson: 'structs-classes',
   },
   {
+    id: 'struct-copy-on-assign',
+    deck: 'swift',
+    front: "`Point` is a **struct**. After this code, what is `a.x`?",
+    options: [
+      "`1`",
+      "`9`",
+      "It won't compile",
+      "`nil`",
+    ],
+    answer: 0,
+    back: "**`1`**. Assigning a struct makes an independent **copy**, so changing `b` never touches `a`. That's value semantics.",
+    code: `struct Point { var x: Int }
+var a = Point(x: 1)
+var b = a
+b.x = 9
+print(a.x) // 1`,
+    lesson: 'structs-classes',
+  },
+  {
+    id: 'class-shared-reference',
+    deck: 'swift',
+    front: "Now `Point` is a **class**. Same code. What is `a.x`?",
+    options: [
+      "`1`",
+      "`9`",
+      "It won't compile",
+      "`nil`",
+    ],
+    answer: 1,
+    back: "**`9`**. Assigning a class instance copies the **reference**, not the object. `a` and `b` point at the same instance, like two variables holding the same JS object.",
+    code: `final class Point { var x: Int; init(x: Int) { self.x = x } }
+let a = Point(x: 1)
+let b = a
+b.x = 9
+print(a.x) // 9`,
+    lesson: 'structs-classes',
+  },
+  {
+    id: 'let-struct-vs-class',
+    deck: 'swift',
+    front: "With `let`, which line fails to compile? (`Point` has `var x`)",
+    options: [
+      "`let p = PointStruct(x: 1); p.x = 2`",
+      "`let p = PointClass(x: 1); p.x = 2`",
+      "Both fail",
+      "Neither fails",
+    ],
+    answer: 0,
+    back: "The **struct** line fails. A `let` struct is fully immutable, properties included. A `let` class only freezes the *reference*: you can't point it elsewhere, but you can still mutate the object it points to.",
+    lesson: 'structs-classes',
+  },
+  {
+    id: 'identity-operator',
+    deck: 'swift',
+    front: "Which operator asks \"are these the very same instance?\"",
+    options: [
+      "`==`",
+      "`===`",
+      "`~=`",
+      "`is`",
+    ],
+    answer: 1,
+    back: "**`===`** compares object identity, so it only works on **classes**. Structs have no identity, only values, so you compare them with `==` (via `Equatable`).",
+    code: `let a = Point(x: 1)
+let b = a
+a === b // true: same instance`,
+    lesson: 'structs-classes',
+  },
+  {
+    id: 'inheritance-only-classes',
+    deck: 'swift',
+    front: "Which of these can inherit from another type?",
+    options: [
+      "A `struct`",
+      "An `enum`",
+      "A `class`",
+      "All of them",
+    ],
+    answer: 2,
+    back: "Only **classes** support inheritance. Structs and enums share behavior through **protocols** and extensions instead, which is a big reason Swift favors them.",
+    lesson: 'structs-classes',
+  },
+  {
+    id: 'memberwise-init',
+    deck: 'swift',
+    front: "A type has `var name: String` and `var age: Int` with no defaults and no `init`. Which compiles?",
+    options: [
+      "A `struct`: it gets a memberwise init for free",
+      "A `class`: it gets a memberwise init for free",
+      "Both get one automatically",
+      "Neither compiles",
+    ],
+    answer: 0,
+    back: "The **struct** gets `User(name:age:)` automatically. A **class** must declare its own `init` when properties have no defaults, or it won't compile.",
+    code: `struct User { var name: String; var age: Int }
+let u = User(name: "Ada", age: 36)`,
+    lesson: 'structs-classes',
+  },
+  {
+    id: 'deinit-classes',
+    deck: 'swift',
+    front: "Which type can have a `deinit` that runs when it's freed?",
+    options: [
+      "`struct`",
+      "`class`",
+      "Both `struct` and `class`",
+      "`enum`",
+    ],
+    answer: 1,
+    back: "Only **classes** have `deinit`. They're reference-counted by ARC, so there's a moment when the last reference goes away. Values like structs are just copied or discarded.",
+    lesson: 'structs-classes',
+  },
+  {
+    id: 'function-mutates-class',
+    deck: 'swift',
+    front: "A function takes a parameter and does `item.count += 1`. When does the caller see the change?",
+    options: [
+      "Always, for structs and classes",
+      "Never, parameters are always copies",
+      "Only when `item` is a class instance",
+      "Only when `item` is a struct passed as `inout`",
+    ],
+    answer: 2,
+    back: "For a **class**, the function gets the same reference, so the caller sees the change. A **struct** parameter is an immutable copy (that line won't even compile) unless you take it `inout`. Value types make it obvious what a function can touch.",
+    lesson: 'structs-classes',
+  },
+  {
+    id: 'struct-holding-class',
+    deck: 'swift',
+    front: "A struct has a `let model: Model` property, and `Model` is a class. You copy the struct. What happens to `model`?",
+    options: [
+      "The copy gets its own deep copy of the `Model`",
+      "Both structs share the same `Model` instance",
+      "It won't compile",
+      "The original's `model` becomes `nil`",
+    ],
+    answer: 1,
+    back: "Copying a struct copies its stored properties, and a class property is just a reference. So both copies **share one `Model`**. A struct isn't fully value-like if it holds class references, which is a common source of surprise bugs.",
+    lesson: 'structs-classes',
+  },
+  {
     id: 'enum-associated',
     deck: 'swift',
     front: "What's the Swift equivalent of a TS discriminated union?",
