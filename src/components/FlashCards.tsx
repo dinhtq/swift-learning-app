@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { cards, decks, type SubDeckId } from '../content/cards'
+import { cards, decks, subDecks, type SubDeckId } from '../content/cards'
 import { CardPrompt } from './CardPrompt'
 import { CodeBlock } from './CodeBlock'
 import { Inline } from './Inline'
@@ -7,11 +7,15 @@ import { buildQueue, scheduleReview, shuffled, type Slot } from './reviewQueue'
 import { cardsIn, summaryLabel } from './deckSelection'
 import { DeckLibrary, type RunChoice } from './DeckLibrary'
 import { hasSavedRun, loadRun, saveRun } from './savedRun'
+import { subDeckIcon } from '../features/drills/meta'
+import { Icon } from '../shell/icons'
+import { play } from '../sound/sfx'
 
 /** `known` = answered right, `again` = answered wrong (review it). */
 export type CardMark = 'known' | 'again'
 
 const deckById = Object.fromEntries(decks.map((d) => [d.id, d]))
+const subDeckById = new Map(subDecks.map((d) => [d.id, d]))
 const cardById = new Map(cards.map((c) => [c.id, c]))
 const KEYS = ['1', '2', '3', '4']
 
@@ -152,6 +156,7 @@ export function FlashCards({
       setPicked((p) => ({ ...p, [slot.key]: optionIndex }))
       setResults((r) => ({ ...r, [card.id]: { first: r[card.id]?.first ?? right, last: right } }))
       setMark(card.id, right ? 'known' : 'again')
+      play(right ? 'check' : 'back')
       if (!right) {
         const options = shuffled(slot.options)
         setQueue((q) => scheduleReview(q, slot.key, options, (key) => picked[key] !== undefined))
@@ -197,6 +202,7 @@ export function FlashCards({
         if (pos < slot.options.length) choose(slot, slot.options[pos])
       } else if (e.key === ' ' && picked[slot.key] !== undefined && t.tagName !== 'BUTTON') {
         e.preventDefault()
+        play('move')
         setFlip(slot.key, !flipped.has(slot.key))
       } else if (e.key === 'r') retry(slot)
     }
@@ -211,6 +217,12 @@ export function FlashCards({
   const missed = answeredCards.filter((r) => !r.first)
   const gotBack = missed.filter((r) => r.last).length
 
+  const pct = (n: number, d: number) => (d ? Math.round((n / d) * 100) : 0)
+  const flip = (key: string, on: boolean) => {
+    play('move')
+    setFlip(key, on)
+  }
+
   return (
     <div className="reels-page">
       {libraryOpen && (
@@ -222,15 +234,18 @@ export function FlashCards({
         />
       )}
       <div className="reels-toolbar">
-        <button className="reels-decks-btn" onClick={() => setLibraryOpen(true)}>
-          <span aria-hidden>🗂</span> {summaryLabel(selectedDecks)}
+        <button className="reels-decks-btn" onClick={() => (play('select'), setLibraryOpen(true))}>
+          <Icon name="deck" size={16} />
+          <span className="display">{summaryLabel(selectedDecks)}</span>
           <small>{cardsIn(selectedDecks, cards).length} cards</small>
         </button>
         <div className="reels-actions">
           <button className={hideKnown ? 'is-active' : ''} onClick={toggleHideKnown} aria-pressed={hideKnown}>
             Hide known
           </button>
-          <button onClick={shuffle}>Shuffle</button>
+          <button onClick={() => (play('select'), shuffle())}>
+            <Icon name="shuffle" size={14} /> Shuffle
+          </button>
         </div>
       </div>
 
@@ -243,11 +258,20 @@ export function FlashCards({
           const isFlipped = flipped.has(slot.key)
           const isRepeat = slot.attempt > 0
           const d = deckById[card.deck]
-          const count = (
-            <span className="reel-count">
-              {isRepeat && <span className="reel-again">↻ Again</span>}
-              {i + 1} / {queue.length}
-            </span>
+          const sub = subDeckById.get(card.subdeck)
+          const meta = (
+            <div className="reel-meta">
+              <span className="reel-deck display">
+                <Icon name={subDeckIcon({ id: card.subdeck })} size={14} />
+                {d.title}
+                {sub && <span className="reel-deck-sub">· {sub.title}</span>}
+              </span>
+              <span className="reel-count display">
+                {isRepeat && <span className="reel-again">↻ Again</span>}
+                {String(i + 1).padStart(2, '0')}
+                <small>/{String(queue.length).padStart(2, '0')}</small>
+              </span>
+            </div>
           )
           return (
             <section
@@ -258,12 +282,10 @@ export function FlashCards({
               <div className={`reel-card deck-${card.deck} ${isFlipped ? 'is-flipped' : ''}`}>
                 <div className="reel-flip">
                   <div className="reel-face reel-front" aria-hidden={isFlipped}>
-                    <div className="reel-meta">
-                      <span className="reel-deck">
-                        {d.emoji} {d.title}
-                      </span>
-                      {count}
-                    </div>
+                    <span className="reel-progress" aria-hidden>
+                      <span style={{ width: `${((i + 1) / queue.length) * 100}%` }} />
+                    </span>
+                    {meta}
                     <CardPrompt front={card.front} />
                     <ol className="reel-options">
                       {slot.options.map((oi, pos) => {
@@ -295,18 +317,20 @@ export function FlashCards({
                     </ol>
                   </div>
 
-                  <div className="reel-face reel-back" aria-hidden={!isFlipped}>
-                    <div className="reel-meta">
-                      <span className={`reel-verdict ${correct ? 'is-correct' : 'is-wrong'}`}>
-                        {correct ? '✓ Correct' : '✗ Not quite'}
-                      </span>
-                      {count}
+                  <div className={`reel-face reel-back ${correct ? 'is-correct' : 'is-wrong'}`} aria-hidden={!isFlipped}>
+                    {meta}
+                    <div className="reel-verdict display">
+                      <small>{correct ? 'Target' : 'Shot'}</small>
+                      {correct ? 'Confirmed' : 'Missed'}
                     </div>
                     <div className="reel-answer">
                       {answered && !correct && (
-                        <p className="reel-right-answer">
-                          Answer: <Inline text={card.options[card.answer]} />
-                        </p>
+                        <div className="reel-right-answer">
+                          <span className="display">Correct answer</span>
+                          <span>
+                            <Inline text={card.options[card.answer]} />
+                          </span>
+                        </div>
                       )}
                       <p>
                         <Inline text={card.back} />
@@ -318,21 +342,31 @@ export function FlashCards({
 
                 <div className="reel-rail">
                   {answered && (
-                    <button className="rail-btn" onClick={() => setFlip(slot.key, !isFlipped)} title="Flip (space)">
-                      <span aria-hidden>⇄</span>
-                      <small>{isFlipped ? 'Question' : 'Why'}</small>
+                    <button className="rail-btn" onClick={() => flip(slot.key, !isFlipped)} title="Flip (space)">
+                      <span>
+                        <Icon name="flip" size={18} />
+                      </span>
+                      <small className="display">{isFlipped ? 'Question' : 'Why'}</small>
                     </button>
                   )}
                   {answered && (
-                    <button className="rail-btn" onClick={() => retry(slot)} title="Try again (r)">
-                      <span aria-hidden>↻</span>
-                      <small>Retry</small>
+                    <button className="rail-btn" onClick={() => (play('back'), retry(slot))} title="Try again (r)">
+                      <span>
+                        <Icon name="retry" size={18} />
+                      </span>
+                      <small className="display">Retry</small>
                     </button>
                   )}
                   {card.lesson && (
-                    <button className="rail-btn" onClick={() => openLesson(card.lesson!)} title="Open the lesson">
-                      <span aria-hidden>↗</span>
-                      <small>Lesson</small>
+                    <button
+                      className="rail-btn"
+                      onClick={() => (play('select'), openLesson(card.lesson!))}
+                      title="Open the lesson"
+                    >
+                      <span>
+                        <Icon name="manual" size={18} />
+                      </span>
+                      <small className="display">Intel</small>
                     </button>
                   )}
                 </div>
@@ -343,37 +377,59 @@ export function FlashCards({
 
         <section className="reel reel-end">
           <div className="reel-card reel-summary">
-            <p className="reel-prompt">{queue.length ? "That's the stack 🎉" : 'Nothing left here 🎉'}</p>
-            {answeredCards.length > 0 && (
-              <p className="reel-stats">
-                First try: <strong>{firstTryRight}</strong> / {answeredCards.length} right
-              </p>
-            )}
-            {missed.length > 0 && (
-              <p className="reel-stats">
-                Missed <strong>{missed.length}</strong> · got <strong>{gotBack}</strong> back
-              </p>
-            )}
-            <p className="reel-stats">
-              Overall: <strong>{knownCount}</strong> known · <strong>{againCount}</strong> to review ·{' '}
-              {cards.length} total
-            </p>
+            <div className="reel-summary-meta display">After-action report</div>
+            <p className="reel-summary-title display">{queue.length ? 'Drill complete' : 'Nothing left here'}</p>
+            <dl className="reel-stats">
+              <div>
+                <dt className="display">First try</dt>
+                <dd className="display">
+                  {pct(firstTryRight, answeredCards.length)}
+                  <small>%</small>
+                </dd>
+                <span>
+                  {firstTryRight} / {answeredCards.length} right
+                </span>
+              </div>
+              <div className={missed.length ? 'is-red' : ''}>
+                <dt className="display">Missed</dt>
+                <dd className="display">{missed.length}</dd>
+                <span>{gotBack} recovered</span>
+              </div>
+              <div>
+                <dt className="display">Known</dt>
+                <dd className="display">
+                  {knownCount}
+                  <small>/{cards.length}</small>
+                </dd>
+                <span>all decks</span>
+              </div>
+              <div className={againCount ? 'is-amber' : ''}>
+                <dt className="display">To review</dt>
+                <dd className="display">{againCount}</dd>
+                <span>across decks</span>
+              </div>
+            </dl>
             <div className="reel-end-actions">
-              <button onClick={() => setLibraryOpen(true)}>Pick decks</button>
-              <button onClick={shuffle}>Shuffle &amp; restart</button>
-              <button onClick={() => restart()}>Back to top</button>
-              <button
-                className="link-btn"
-                onClick={() => {
-                  if (!window.confirm('Clear all flash-card results?')) return
-                  resetMarks()
-                  restart()
-                }}
-              >
-                Clear results
+              <button className="btn-primary" onClick={() => (play('select'), setLibraryOpen(true))}>
+                Pick decks
+              </button>
+              <button className="btn-ghost" onClick={() => (play('select'), shuffle())}>
+                Shuffle &amp; restart
+              </button>
+              <button className="btn-ghost" onClick={() => restart()}>
+                Back to top
               </button>
             </div>
-            <p className="reel-keys">↑ ↓ move · 1–4 answer · space flip · r retry</p>
+            <button
+              className="link-btn reel-clear"
+              onClick={() => {
+                if (!window.confirm('Clear all flash-card results?')) return
+                resetMarks()
+                restart()
+              }}
+            >
+              Clear results
+            </button>
           </div>
         </section>
       </div>

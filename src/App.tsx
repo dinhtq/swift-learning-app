@@ -23,6 +23,7 @@ import './App.css'
 import './shell/shell.css'
 import './features/missions/missions.css'
 import './features/briefing-room/briefing-room.css'
+import './features/drills/drills.css'
 import './theme/restyle.css'
 
 const STORE_KEY = 'swift-guide:v1'
@@ -63,6 +64,7 @@ const hintsFor: Record<Route['kind'], Hint[]> = {
   drills: [
     { key: '↑ ↓', label: 'Cards' },
     { key: '1–4', label: 'Answer' },
+    { key: 'Space', label: 'Why' },
     { key: 'R', label: 'Retry' },
   ],
   'briefing-room': [{ key: 'Esc', label: 'Back' }],

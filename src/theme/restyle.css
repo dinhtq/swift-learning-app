@@ -134,45 +134,8 @@
   text-transform: uppercase;
 }
 
-/* ---- Drills (flash cards) ---- */
-.reels-page {
-  height: calc(100dvh - var(--hint-h));
-}
-.reels-toolbar {
-  padding-right: 150px;
-  background: rgb(12 14 13 / 0.9);
-}
-.reels-toolbar button {
-  border-radius: var(--radius);
-  font-family: var(--font-display);
-  font-size: 14px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.reels-toolbar button.is-active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-fill);
-}
-.reel-card {
-  border-radius: var(--radius);
-}
-.deck-tile,
-.deck-start,
-.sync-pop,
-.sync-pop input,
-.sync-pop button {
-  border-radius: var(--radius) !important;
-}
-.deck-start {
-  font-family: var(--font-display);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
 @media (hover: none) {
-  .manual .sidebar,
-  .reels-page {
+  .manual .sidebar {
     height: 100dvh;
   }
 }
@@ -207,7 +170,11 @@
   .manual-bar {
     padding-right: 150px;
   }
-  .reels-page {
-    height: calc(100dvh - var(--tabbar-h) - env(safe-area-inset-bottom));
-  }
+}
+
+/* ---- Sync popover ---- */
+.sync-pop,
+.sync-pop input,
+.sync-pop button {
+  border-radius: var(--radius) !important;
 }

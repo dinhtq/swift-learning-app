@@ -22,6 +22,20 @@ const paths = {
   back: 'M15 5 8 12l7 7',
   next: 'M9 5l7 7-7 7',
   index: 'M4 6h16M4 12h16M4 18h16',
+  glyph: 'M9 4H7.5A2.5 2.5 0 0 0 5 6.5V9l-2 3 2 3v2.5A2.5 2.5 0 0 0 7.5 20H9M15 4h1.5A2.5 2.5 0 0 1 19 6.5V9l2 3-2 3v2.5a2.5 2.5 0 0 1-2.5 2.5H15',
+  question: 'M9 9a3 3 0 1 1 4.2 2.75c-.7.32-1.2 1-1.2 1.77V15M12 18.5v1',
+  cube: 'M12 3 20 7.5v9L12 21l-8-4.5v-9ZM12 12l8-4.5M12 12v9M12 12 4 7.5',
+  branch: 'M6 4v16M18 4v4a4 4 0 0 1-4 4H6',
+  bolt: 'M13 2 4 14h7l-1 8 9-12h-7Z',
+  cycle: 'M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9M18.5 3v4h-4M5.5 21v-4h4',
+  layout: 'M4 4h16v16H4ZM4 10h16M10 10v10',
+  shield: 'M12 3 20 6v6c0 5-4 8-8 9-4-1-8-4-8-9V6Z',
+  target: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 11.5v1',
+  retry: 'M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4',
+  flip: 'M4 8h13l-3-3M20 16H7l3 3',
+  shuffle: 'M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3',
+  close: 'M5 5l14 14M19 5 5 19',
+  deck: 'M8 3h12v15H8ZM5 6v15h12',
 } as const
 
 export type IconName = keyof typeof paths
