@@ -4,26 +4,14 @@ import { LessonView } from './components/LessonView'
 import { StepNav } from './components/StepNav'
 import { BuildTrack } from './components/BuildTrack'
 import { FlashCards, type CardMark } from './components/FlashCards'
+import type { Progress } from './progress'
+import { useSync } from './sync/useSync'
+import { SyncStatus } from './components/SyncStatus'
 import { cards } from './content/cards'
 import { allBuildKeys, missionProgress, missions, parseBuildRoute, resumeMission } from './content/build'
 import './App.css'
 
 const STORE_KEY = 'swift-guide:v1'
-
-interface Progress {
-  completed: string[]
-  quiz: Record<string, number>
-  theme?: 'light' | 'dark'
-  navCollapsed?: boolean
-  /** Checked Build-track steps, as `missionId:step` keys. */
-  build?: string[]
-  /** Build missions marked complete. */
-  buildMissions?: string[]
-  /** The Build mission opened most recently, for "pick up where you left off". */
-  buildLast?: string
-  /** Flash-card marks by card id. */
-  cards?: Record<string, CardMark>
-}
 
 /** Remember the Build mission in the URL as the one you left off on. */
 function withLastMission(p: Progress, hash: string): Progress {
@@ -59,6 +47,7 @@ function currentIdFromHash() {
 
 export default function App() {
   const [progress, setProgress] = useState<Progress>(() => withLastMission(loadProgress(), window.location.hash))
+  const sync = useSync(progress, setProgress)
   const [currentId, setCurrentId] = useState(currentIdFromHash)
   const [navOpen, setNavOpen] = useState(false)
   const [view, setView] = useState<View>(viewFromHash)
@@ -269,6 +258,7 @@ export default function App() {
             </div>
             <span>{shownPct}%</span>
           </div>
+          <SyncStatus sync={sync} />
           <button
             className="icon-btn"
             onClick={() => setProgress((p) => ({ ...p, theme: dark ? 'light' : 'dark' }))}

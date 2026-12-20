@@ -1620,3 +1620,81 @@ tr:last-child td {
     text-align: center;
   }
 }
+
+/* Sync (Supabase) */
+.sync {
+  position: relative;
+}
+.sync-btn {
+  position: relative;
+}
+.sync-dot {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid var(--surface);
+  background: var(--muted);
+}
+.sync-synced {
+  background: var(--green);
+}
+.sync-syncing {
+  background: var(--blue);
+}
+.sync-offline,
+.sync-error {
+  background: var(--amber);
+}
+.sync-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 30;
+  width: 280px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sync-pop form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sync-pop p {
+  margin: 0;
+}
+.sync-note {
+  color: var(--muted);
+  font-size: 13px;
+}
+.sync-error {
+  color: var(--red);
+  font-size: 13px;
+}
+.sync-pop input {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+.sync-pop button[type='submit'] {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+.sync-pop button[type='submit']:disabled {
+  opacity: 0.5;
+}
