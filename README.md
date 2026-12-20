@@ -61,8 +61,8 @@ Then open the URL Vite prints (usually http://localhost:5173).
 - 🛠️ **"Try it in Xcode"** exercises
 - 📈 **Progress tracking**, saved in `localStorage`
 - 🧭 **Collapsible sidebar** that keeps your place in the syllabus
-- 🌗 **Light and dark** themes
-- ⌨️ **`←` / `→`** to move between lessons
+- 🎮 **Tactical menu UI**: rank and XP, mission complete moments, optional menu sounds
+- ⌨️ **Keyboard first**: arrows and `↵` on Mission Select, `Esc` to go back, `←` / `→` between lessons
 
 ```text
    expanded                          collapsed
@@ -76,6 +76,31 @@ Then open the URL Vite prints (usually http://localhost:5173).
   │  ○ Enums         │        │     │  ▼   │                   │
   └──────────────────┴────────┘     └──────┴───────────────────┘
 ```
+
+## 🧭 Architecture
+
+The app opens on **Mission Select**. Missions are the spine; the Field Manual (lessons), Drills (cards) and Briefing Room hang off them.
+
+```text
+  src/
+  ├── router.ts            every screen as a Route union, parsed from the hash
+  ├── stats.ts / rank.ts   numbers, XP and level, derived from progress (pure)
+  ├── theme/tokens.css     all colours, type and sizes: restyle here
+  ├── shell/               rail, page header, hint bar, HUD frame, icons
+  │   └── sections.ts      rail entries: add a section here
+  ├── features/
+  │   ├── missions/        Mission Select, Briefing, Mission Complete
+  │   │   └── meta.ts      phases, codenames, icons (kept apart from content)
+  │   ├── manual/          Field Manual (lessons)
+  │   └── briefing-room/   persona, bets, loop, rules
+  ├── sound/sfx.ts         Web Audio menu sounds, muted by default
+  └── hooks/useKeys.ts     keyboard bindings and grid navigation
+```
+
+- **New screen:** add a case to `Route` in `router.ts`, render it in `App.tsx`, and (optionally) a rail entry in `shell/sections.ts`.
+- **New mission:** add it to `content/build.ts`; give it a phase, codename and icon in `features/missions/meta.ts` (it still shows up without one).
+- **Nothing is locked.** Missions past the one you're on just look classified.
+- Progress shape is unchanged, so Supabase sync and saved progress keep working.
 
 ## 📝 Editing content
 

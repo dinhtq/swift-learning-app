@@ -1,0 +1,197 @@
+/*
+ * Brings the older components (lessons, quizzes, flash cards, deck picker,
+ * sync popover) into the tactical look without rewriting them.
+ * Loaded after App.css, so these win.
+ */
+
+/* ---- Field Manual layout ---- */
+.manual {
+  display: flex;
+}
+.manual .sidebar {
+  position: sticky;
+  top: 0;
+  height: calc(100dvh - var(--hint-h));
+  background: rgb(12 14 13 / 0.92);
+  border-right: 1px solid var(--border);
+  padding-top: 18px;
+}
+.sidebar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 10px 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+  font-size: 20px;
+  font-weight: 600;
+}
+.sidebar-head .collapse-btn {
+  margin: 0;
+}
+.manual .main {
+  padding: 22px 56px 80px;
+}
+.manual-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 40px;
+  max-width: 980px;
+  margin: 0 auto 24px;
+  padding-right: 140px;
+}
+.manual-index-btn {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px 4px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-size: 15px;
+}
+.back-to-build {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: 16px;
+}
+.step-nav {
+  margin-left: 0;
+  border-radius: var(--radius);
+}
+.nav-module-head {
+  font-size: 14px;
+  letter-spacing: 0.06em;
+}
+.nav-item {
+  border-radius: 0;
+  border-left: 2px solid transparent;
+}
+.nav-item.active {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.nav-dot {
+  border-radius: 2px;
+}
+.nav-dot.done {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.scrim {
+  inset: 0 !important;
+}
+
+/* ---- Lesson ---- */
+.eyebrow {
+  font-size: 15px;
+  color: var(--accent);
+  letter-spacing: 0.08em;
+}
+.lesson-head h1 {
+  font-size: clamp(34px, 4.4vw, 52px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+}
+.lead {
+  font-size: 17px;
+}
+.block-label {
+  font-size: 14px;
+  letter-spacing: 0.08em;
+}
+.callout {
+  border-radius: 0;
+  border-left-width: 3px;
+}
+.figure,
+.code,
+.table-wrap,
+.quiz,
+.exercise,
+.pager-btn {
+  border-radius: var(--radius) !important;
+}
+.complete-btn {
+  border-radius: var(--radius);
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.complete-btn.is-done {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.pager-btn span {
+  font-family: var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* ---- Drills (flash cards) ---- */
+.reels-page {
+  height: calc(100dvh - var(--hint-h));
+}
+.reels-toolbar {
+  padding-right: 150px;
+  background: rgb(12 14 13 / 0.9);
+}
+.reels-toolbar button {
+  border-radius: var(--radius);
+  font-family: var(--font-display);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.reels-toolbar button.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-fill);
+}
+.reel-card {
+  border-radius: var(--radius);
+}
+.deck-tile,
+.deck-start,
+.sync-pop,
+.sync-pop input,
+.sync-pop button {
+  border-radius: var(--radius) !important;
+}
+.deck-start {
+  font-family: var(--font-display);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@media (hover: none) {
+  .manual .sidebar,
+  .reels-page {
+    height: 100dvh;
+  }
+}
+@media (max-width: 820px) {
+  .manual .sidebar {
+    top: 0;
+    height: 100dvh;
+    z-index: 45;
+  }
+  .manual .main {
+    padding: 14px 18px 60px;
+  }
+  .manual-index-btn {
+    display: inline-flex;
+  }
+  .manual-bar {
+    padding-right: 150px;
+  }
+  .reels-page {
+    height: calc(100dvh - var(--tabbar-h) - env(safe-area-inset-bottom));
+  }
+}

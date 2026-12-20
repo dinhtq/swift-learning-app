@@ -1,25 +1,31 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { allLessons, allQuizIds, modules } from './content'
-import { LessonView } from './components/LessonView'
-import { StepNav } from './components/StepNav'
-import { BuildTrack } from './components/BuildTrack'
+import { allLessons } from './content'
 import { FlashCards, type CardMark } from './components/FlashCards'
-import type { Progress } from './progress'
-import { useSync } from './sync/useSync'
 import { SyncStatus } from './components/SyncStatus'
-import { cards } from './content/cards'
-import { allBuildKeys, missionProgress, missions, parseBuildRoute, resumeMission } from './content/build'
+import { missionProgress, missions, resumeMission, type Mission } from './content/build'
+import { BriefingRoom } from './features/briefing-room/BriefingRoom'
+import { FieldManual } from './features/manual/FieldManual'
+import { CompleteOverlay, type Celebration } from './features/missions/CompleteOverlay'
+import { MissionBriefing } from './features/missions/MissionBriefing'
+import { MissionSelect } from './features/missions/MissionSelect'
+import { useKeys } from './hooks/useKeys'
+import type { Progress } from './progress'
+import { href, parseRoute, sectionOf, type Route } from './router'
+import { HintBar, type Hint } from './shell/HintBar'
+import { IconRail } from './shell/IconRail'
+import { Icon } from './shell/icons'
+import { RankBadge } from './shell/RankBadge'
+import { railItems } from './shell/sections'
+import { play, setSoundEnabled } from './sound/sfx'
+import { statsFor } from './stats'
+import { useSync } from './sync/useSync'
 import './App.css'
+import './shell/shell.css'
+import './features/missions/missions.css'
+import './features/briefing-room/briefing-room.css'
+import './theme/restyle.css'
 
 const STORE_KEY = 'swift-guide:v1'
-
-/** Remember the Build mission in the URL as the one you left off on. */
-function withLastMission(p: Progress, hash: string): Progress {
-  const r = parseBuildRoute(hash)
-  return r.kind === 'mission' && /^#\/?build\//.test(hash) && p.buildLast !== r.mission.id
-    ? { ...p, buildLast: r.mission.id }
-    : p
-}
 
 function loadProgress(): Progress {
   try {
@@ -31,33 +37,45 @@ function loadProgress(): Progress {
   return { completed: [], quiz: {} }
 }
 
-type View = 'lessons' | 'build' | 'cards'
-
-const viewFromHash = (): View => {
-  const h = window.location.hash
-  if (/^#\/?build\b/.test(h)) return 'build'
-  if (/^#\/?flash-cards\b/.test(h)) return 'cards'
-  return 'lessons'
+/** Remember where you were: the last mission and the last lesson opened. */
+function rememberRoute(p: Progress, r: Route): Progress {
+  if (r.kind === 'mission' && p.buildLast !== r.id) return { ...p, buildLast: r.id }
+  if (r.kind === 'lesson' && p.lastLesson !== r.id) return { ...p, lastLesson: r.id }
+  return p
 }
 
-function currentIdFromHash() {
-  const id = window.location.hash.replace(/^#\/?/, '')
-  return allLessons.some((l) => l.id === id) ? id : allLessons[0].id
+const toggleIn = (list: string[] | undefined, id: string) =>
+  (list ?? []).includes(id) ? (list ?? []).filter((x) => x !== id) : [...(list ?? []), id]
+
+const hintsFor: Record<Route['kind'], Hint[]> = {
+  missions: [
+    { key: '←↑↓→', label: 'Navigate' },
+    { key: '↵', label: 'Deploy' },
+  ],
+  mission: [
+    { key: 'Space', label: 'Check' },
+    { key: 'Esc', label: 'Back' },
+  ],
+  lesson: [
+    { key: '← →', label: 'Prev / next' },
+    { key: 'Esc', label: 'Back' },
+  ],
+  drills: [
+    { key: '↑ ↓', label: 'Cards' },
+    { key: '1–4', label: 'Answer' },
+    { key: 'R', label: 'Retry' },
+  ],
+  'briefing-room': [{ key: 'Esc', label: 'Back' }],
 }
 
 export default function App() {
-  const [progress, setProgress] = useState<Progress>(() => withLastMission(loadProgress(), window.location.hash))
-  const sync = useSync(progress, setProgress)
-  const [currentId, setCurrentId] = useState(currentIdFromHash)
-  const [navOpen, setNavOpen] = useState(false)
-  const [view, setView] = useState<View>(viewFromHash)
   const [hash, setHash] = useState(window.location.hash)
-  /** The Build page a lesson was opened from, so "Back" returns to that mission. */
-  const [fromBuild, setFromBuild] = useState<string | null>(null)
-  const buildRoute = useMemo(() => parseBuildRoute(hash), [hash])
-
-  const systemDark = useMemo(() => window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false, [])
-  const dark = progress.theme ? progress.theme === 'dark' : systemDark
+  const route = useMemo(() => parseRoute(hash), [hash])
+  const [progress, setProgress] = useState<Progress>(() => rememberRoute(loadProgress(), parseRoute(window.location.hash)))
+  const sync = useSync(progress, setProgress)
+  /** The mission a lesson was opened from, so Back returns there. */
+  const [fromMission, setFromMission] = useState<string | null>(null)
+  const [celebration, setCelebration] = useState<Celebration | null>(null)
 
   useEffect(() => {
     try {
@@ -68,91 +86,48 @@ export default function App() {
   }, [progress])
 
   useEffect(() => {
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-  }, [dark])
+    document.documentElement.dataset.theme = 'dark'
+  }, [])
+
+  useEffect(() => setSoundEnabled(progress.sound ?? false), [progress.sound])
 
   useEffect(() => {
     const onHash = () => {
-      setCurrentId(currentIdFromHash())
-      setView(viewFromHash())
+      const r = parseRoute(window.location.hash)
       setHash(window.location.hash)
-      setProgress((p) => withLastMission(p, window.location.hash))
+      setProgress((p) => rememberRoute(p, r))
+      if (r.kind !== 'lesson') setFromMission(null)
       window.scrollTo({ top: 0 })
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
 
-  const go = useCallback((id: string) => {
-    window.location.hash = `/${id}`
-    setNavOpen(false)
-    window.scrollTo({ top: 0 })
+  const navigate = useCallback((to: string) => {
+    window.location.hash = to.replace(/^#/, '')
   }, [])
 
-  const goBuild = useCallback(() => {
-    window.location.hash = '/build'
-    setFromBuild(null)
-    setNavOpen(false)
-    window.scrollTo({ top: 0 })
-  }, [])
+  // Derived state
+  const stats = statsFor(progress)
+  const checks = new Set(progress.build ?? [])
+  const missionsDone = new Set(progress.buildMissions ?? [])
+  const progressOf = (m: Mission) => missionProgress(m, checks, missionsDone)
+  const resume = resumeMission((m) => progressOf(m).status, progress.buildLast)
+  const lessonId = route.kind === 'lesson' ? route.id : (progress.lastLesson ?? allLessons[0].id)
 
-  const goCards = useCallback(() => {
-    window.location.hash = '/flash-cards'
-    setFromBuild(null)
-    setNavOpen(false)
-  }, [])
-
-  const openLesson = (id: string) => {
-    setFromBuild(window.location.hash)
-    go(id)
+  // Actions
+  const toggleCheck = (key: string) => setProgress((p) => ({ ...p, build: toggleIn(p.build, key) }))
+  const completeMission = (m: Mission) => {
+    const before = stats.rank
+    const next = { ...progress, buildMissions: [...(progress.buildMissions ?? []), m.id] }
+    setProgress(next)
+    setCelebration({ mission: m, before, after: statsFor(next).rank })
   }
-
-  const backToBuild = () => {
-    window.location.hash = fromBuild ?? '/build'
-    setFromBuild(null)
+  const reopenMission = (m: Mission) => {
+    play('back')
+    setProgress((p) => ({ ...p, buildMissions: (p.buildMissions ?? []).filter((x) => x !== m.id) }))
   }
-
-  const openLessonFromCards = (id: string) => {
-    setFromBuild(null)
-    go(id)
-  }
-
-  const showLessons = () => {
-    setFromBuild(null)
-    go(currentId)
-  }
-
-  const idx = allLessons.findIndex((l) => l.id === currentId)
-  const lesson = allLessons[idx]
-  const prev = allLessons[idx - 1]
-  const next = allLessons[idx + 1]
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement
-      if (view !== 'lessons') return
-      if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || e.metaKey || e.ctrlKey) return
-      if (e.key === 'ArrowRight' && next) go(next.id)
-      if (e.key === 'ArrowLeft' && prev) go(prev.id)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [go, next, prev, view])
-
-  const completedSet = new Set(progress.completed)
-  const pct = Math.round((progress.completed.length / allLessons.length) * 100)
-  const quizCorrect = allLessons
-    .flatMap((l) => l.blocks)
-    .filter((b) => b.kind === 'quiz' && progress.quiz[b.id] === b.answer).length
-
-  const toggleComplete = () =>
-    setProgress((p) => ({
-      ...p,
-      completed: p.completed.includes(currentId)
-        ? p.completed.filter((x) => x !== currentId)
-        : [...p.completed, currentId],
-    }))
-
+  const toggleLesson = () => setProgress((p) => ({ ...p, completed: toggleIn(p.completed, lessonId) }))
   const setQuiz = (id: string, v: number | undefined) =>
     setProgress((p) => {
       const quiz = { ...p.quiz }
@@ -160,211 +135,116 @@ export default function App() {
       else quiz[id] = v
       return { ...p, quiz }
     })
-
-  const buildChecks = progress.build ?? []
-  const buildMissionsDone = progress.buildMissions ?? []
-  const checkSet = new Set(buildChecks)
-  const missionDoneSet = new Set(buildMissionsDone)
-  const buildStepsDone = missions.reduce((n, m) => n + missionProgress(m, checkSet, missionDoneSet).checked, 0)
-  const buildPct = Math.round((buildStepsDone / allBuildKeys.length) * 100)
-  const resume = resumeMission((m) => missionProgress(m, checkSet, missionDoneSet).status, progress.buildLast)
-  const toggleMission = (id: string) =>
-    setProgress((p) => {
-      const d = p.buildMissions ?? []
-      return { ...p, buildMissions: d.includes(id) ? d.filter((x) => x !== id) : [...d, id] }
-    })
-  const toggleCheck = (key: string) =>
-    setProgress((p) => {
-      const b = p.build ?? []
-      return { ...p, build: b.includes(key) ? b.filter((x) => x !== key) : [...b, key] }
-    })
-
-  const cardMarks = progress.cards ?? {}
-  const knownCards = cards.filter((c) => cardMarks[c.id] === 'known').length
-  const cardsPct = Math.round((knownCards / cards.length) * 100)
   const setCardMark = (id: string, mark: CardMark | undefined) =>
     setProgress((p) => {
-      const next = { ...(p.cards ?? {}) }
-      if (mark) next[id] = mark
-      else delete next[id]
-      return { ...p, cards: next }
+      const cards = { ...(p.cards ?? {}) }
+      if (mark) cards[id] = mark
+      else delete cards[id]
+      return { ...p, cards }
     })
-  const resetCardMarks = () => setProgress((p) => ({ ...p, cards: {} }))
-
-  const reset = () => {
-    if (window.confirm('Reset all progress and quiz answers?'))
-      setProgress((p) => ({ completed: [], quiz: {}, theme: p.theme, navCollapsed: p.navCollapsed, build: p.build, buildMissions: p.buildMissions, buildLast: p.buildLast, cards: p.cards }))
+  const resetLessons = () => {
+    if (window.confirm('Reset lesson progress and quiz answers? Missions and cards are kept.'))
+      setProgress((p) => ({ ...p, completed: [], quiz: {} }))
+  }
+  const openLessonFromMission = (id: string) => {
+    setFromMission(route.kind === 'mission' ? route.id : null)
+    navigate(href.lesson(id))
+  }
+  const back = () => {
+    play('back')
+    if (route.kind === 'lesson' && fromMission) navigate(href.mission(fromMission))
+    else navigate(href.missions())
+  }
+  const toggleSound = () => {
+    const on = !(progress.sound ?? false)
+    setSoundEnabled(on)
+    setProgress((p) => ({ ...p, sound: on }))
+    if (on) play('select')
   }
 
-  const shownPct = view === 'build' ? buildPct : view === 'cards' ? cardsPct : pct
+  useKeys(
+    { Escape: back },
+    !celebration && (route.kind === 'mission' || route.kind === 'briefing-room' || (route.kind === 'lesson' && !!fromMission)),
+  )
 
-  const collapsed = progress.navCollapsed ?? false
-  const setCollapsed = (navCollapsed: boolean) => setProgress((p) => ({ ...p, navCollapsed }))
+  const fromMissionTitle = missions.find((m) => m.id === fromMission)?.title
 
   return (
-    <div className="app">
-      <header className="topbar">
-        {view === 'lessons' && (
-          <button className="menu-btn" onClick={() => setNavOpen((o) => !o)} aria-label="Toggle lessons">
-            ☰
-          </button>
-        )}
-        <div className="brand">
-          <span className="brand-mark" aria-hidden />
-          <span className="brand-text">Swift for UI Engineers</span>
-        </div>
-        <div className="view-switch" role="tablist" aria-label="Learning mode">
-          <button
-            role="tab"
-            aria-selected={view === 'lessons'}
-            className={view === 'lessons' ? 'is-active' : ''}
-            onClick={showLessons}
-          >
-            Curriculum
-          </button>
-          <button
-            role="tab"
-            aria-selected={view === 'build'}
-            className={view === 'build' ? 'is-active' : ''}
-            onClick={goBuild}
-          >
-            Build
-          </button>
-          <button
-            role="tab"
-            aria-selected={view === 'cards'}
-            className={view === 'cards' ? 'is-active' : ''}
-            onClick={goCards}
-          >
-            Cards
-          </button>
-        </div>
-        {view === 'lessons' && collapsed && (
-          <StepNav currentId={currentId} go={go} expand={() => setCollapsed(false)} />
-        )}
-        <div className="topbar-right">
-          <div
-            className="progress"
-            title={
-              view === 'build'
-                ? `${missionDoneSet.size} of ${missions.length} missions complete · ${buildStepsDone} of ${allBuildKeys.length} steps`
-                : view === 'cards'
-                  ? `${knownCards} of ${cards.length} cards known`
-                  : `${progress.completed.length} of ${allLessons.length} lessons`
-            }
-          >
-            <div className="progress-bar">
-              <div style={{ width: `${shownPct}%` }} />
-            </div>
-            <span>{shownPct}%</span>
-          </div>
+    <div className={`shell is-${route.kind}`}>
+      <IconRail items={railItems(lessonId)} active={sectionOf(route)} rank={stats.rank} />
+
+      <div className="shell-body">
+        <div className="top-cluster">
+          <RankBadge rank={stats.rank} compact />
           <SyncStatus sync={sync} />
           <button
             className="icon-btn"
-            onClick={() => setProgress((p) => ({ ...p, theme: dark ? 'light' : 'dark' }))}
-            aria-label="Toggle theme"
+            onClick={toggleSound}
+            aria-pressed={progress.sound ?? false}
+            aria-label={progress.sound ? 'Mute menu sounds' : 'Turn on menu sounds'}
+            title={progress.sound ? 'Sound on' : 'Sound off'}
           >
-            {dark ? '☀︎' : '☾'}
+            <Icon name={progress.sound ? 'soundOn' : 'soundOff'} size={18} />
           </button>
         </div>
-      </header>
 
-      <div className="layout">
-        {view === 'lessons' && (
-          <nav className={`sidebar ${navOpen ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`}>
-            <button className="collapse-btn" onClick={() => setCollapsed(true)}>
-              « Collapse
-            </button>
-            <button className="nav-build-btn" onClick={goBuild}>
-              <span className="nav-build-icon" aria-hidden>
-                ▶
-              </span>
-              <span>
-                <strong>Build track</strong>
-                <small>{resume ? `Next: ${resume.title}` : 'All missions complete'}</small>
-              </span>
-              <span className="nav-count">{buildPct}%</span>
-            </button>
-            {modules.map((m, mi) => {
-              const done = m.lessons.filter((l) => completedSet.has(l.id)).length
-              return (
-                <div key={m.id} className="nav-module">
-                  <div className="nav-module-head">
-                    <span>
-                      {mi + 1}. {m.title}
-                    </span>
-                    <span className="nav-count">
-                      {done}/{m.lessons.length}
-                    </span>
-                  </div>
-                  <ul>
-                    {m.lessons.map((l) => (
-                      <li key={l.id}>
-                        <button className={`nav-item ${l.id === currentId ? 'active' : ''}`} onClick={() => go(l.id)}>
-                          <span className={`nav-dot ${completedSet.has(l.id) ? 'done' : ''}`}>
-                            {completedSet.has(l.id) ? '✓' : ''}
-                          </span>
-                          {l.title}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )
-            })}
-            <div className="sidebar-foot">
-              <div>
-                Quiz score: <strong>{quizCorrect}</strong> / {allQuizIds.length}
-              </div>
-              <button className="link-btn" onClick={reset}>
-                Reset progress
-              </button>
-            </div>
-          </nav>
+        {route.kind === 'missions' && (
+          <div className="page">
+            <MissionSelect
+              progressOf={progressOf}
+              resume={resume}
+              stats={stats}
+              onDeploy={(id) => navigate(href.mission(id))}
+            />
+          </div>
         )}
-        {view === 'lessons' && navOpen && <div className="scrim" onClick={() => setNavOpen(false)} />}
-
-        <main className={`main ${view === 'cards' ? 'main-reels' : ''}`}>
-          {view === 'cards' ? (
-            <FlashCards
-              marks={cardMarks}
-              setMark={setCardMark}
-              resetMarks={resetCardMarks}
-              openLesson={openLessonFromCards}
-            />
-          ) : view === 'build' ? (
-            <BuildTrack
-              route={buildRoute}
-              checks={buildChecks}
-              missionsDone={buildMissionsDone}
-              lastMission={progress.buildLast}
+        {route.kind === 'mission' && (
+          <div className="page">
+            <MissionBriefing
+              key={route.id}
+              mission={missions.find((m) => m.id === route.id)!}
+              checks={checks}
+              progressOf={progressOf}
+              resume={resume}
               toggleCheck={toggleCheck}
-              toggleMission={toggleMission}
-              openLesson={openLesson}
+              complete={() => completeMission(missions.find((m) => m.id === route.id)!)}
+              reopen={() => reopenMission(missions.find((m) => m.id === route.id)!)}
+              openLesson={openLessonFromMission}
             />
-          ) : (
-            <>
-              {fromBuild && (
-                <button className="back-to-build" onClick={backToBuild}>
-                  ← Back to {fromBuild && parseBuildRoute(fromBuild).kind === 'mission' ? 'mission' : 'Build track'}
-                </button>
-              )}
-              <LessonView
-                key={lesson.id}
-                lesson={lesson}
-                dark={dark}
-                quiz={progress.quiz}
-                setQuiz={setQuiz}
-                completed={completedSet.has(lesson.id)}
-                toggleComplete={toggleComplete}
-                prev={prev}
-                next={next}
-                go={go}
-              />
-            </>
-          )}
-        </main>
+          </div>
+        )}
+        {route.kind === 'lesson' && (
+          <FieldManual
+            currentId={lessonId}
+            completed={progress.completed}
+            quiz={progress.quiz}
+            setQuiz={setQuiz}
+            toggleComplete={toggleLesson}
+            go={(id) => navigate(href.lesson(id))}
+            collapsed={progress.navCollapsed ?? false}
+            setCollapsed={(navCollapsed) => setProgress((p) => ({ ...p, navCollapsed }))}
+            back={fromMission ? back : undefined}
+            backLabel={fromMissionTitle ? `Back to ${fromMissionTitle}` : undefined}
+            reset={resetLessons}
+          />
+        )}
+        {route.kind === 'drills' && (
+          <FlashCards
+            marks={progress.cards ?? {}}
+            setMark={setCardMark}
+            resetMarks={() => setProgress((p) => ({ ...p, cards: {} }))}
+            openLesson={(id) => navigate(href.lesson(id))}
+          />
+        )}
+        {route.kind === 'briefing-room' && (
+          <div className="page">
+            <BriefingRoom />
+          </div>
+        )}
       </div>
+
+      <HintBar hints={hintsFor[route.kind]} />
+      {celebration && <CompleteOverlay celebration={celebration} dismiss={() => setCelebration(null)} />}
     </div>
   )
 }
