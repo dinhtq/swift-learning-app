@@ -48,7 +48,7 @@
   position: absolute;
   inset: 0 -40px 0 -56px;
   z-index: -1;
-  background: linear-gradient(90deg, rgb(200 214 58 / 0.22), rgb(200 214 58 / 0.07) 55%, transparent 85%);
+  background: linear-gradient(90deg, rgb(var(--accent-rgb) / 0.22), rgb(var(--accent-rgb) / 0.07) 55%, transparent 85%);
   opacity: 0;
   transition: opacity 0.25s;
 }
@@ -116,7 +116,7 @@
 }
 .ms-tile.is-focused .ms-tile-art {
   border: 2px solid var(--text);
-  background: linear-gradient(160deg, #3a4122, #1a1e12);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 24%, #161917), color-mix(in srgb, var(--accent) 8%, #0f1110));
   box-shadow: 0 0 0 1px var(--accent), 0 0 28px var(--accent-glow);
   transform: translateY(-1px);
 }
@@ -125,7 +125,7 @@
   color: #9a9e98;
 }
 .ms-tile.is-classified.is-focused .ms-tile-art {
-  background: linear-gradient(160deg, #5a5f4a, #3b3f32);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 14%, #4a4d4b), color-mix(in srgb, var(--accent) 8%, #333634));
 }
 .ms-tile.is-complete .ms-tile-icon {
   color: var(--accent);
@@ -579,7 +579,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: radial-gradient(700px 400px at 50% 50%, rgb(200 214 58 / 0.18), transparent), var(--scrim);
+  background: radial-gradient(700px 400px at 50% 50%, rgb(var(--accent-rgb) / 0.18), transparent), var(--scrim);
   backdrop-filter: blur(6px) saturate(0.6);
   animation: mc-in 0.3s var(--ease);
 }

@@ -7,7 +7,7 @@
 
   /* Surfaces */
   --bg: #0a0b0b;
-  --bg-glow: #1c2214;
+  --bg-glow: #261b0e;
   --surface: #121413;
   --surface-2: #1a1d1b;
   --surface-3: #232724;
@@ -21,19 +21,23 @@
   --border-strong: #3b403c;
 
   /* Signal colours */
-  --accent: #c8d63a; /* acid lime: focus, active, equipped */
-  --accent-soft: rgb(200 214 58 / 0.12);
-  --accent-glow: rgb(200 214 58 / 0.35);
+  /* Amber-orange: focus, active, equipped. Change the triplet and the hex together. */
+  --accent-rgb: 245 154 35;
+  --accent: rgb(var(--accent-rgb));
+  --accent-soft: rgb(var(--accent-rgb) / 0.12);
+  --accent-glow: rgb(var(--accent-rgb) / 0.35);
   --tag: #f2c417; /* BETA-style tag */
   --teal: #5fd4e0; /* HUD lines and links */
   --teal-soft: rgb(95 212 224 / 0.1);
   --blue: var(--teal);
-  --green: #9bd45a;
-  --green-soft: rgb(155 212 90 / 0.12);
+  /* "Correct" and "done" follow the accent so the palette stays one colour family. */
+  --green: var(--accent);
+  --green-soft: var(--accent-soft);
   --red: #ff5a4e;
   --red-soft: rgb(255 90 78 / 0.12);
-  --amber: #f2a93b;
-  --amber-soft: rgb(242 169 59 / 0.12);
+  /* Yellow: warnings, "again" and "to review". */
+  --amber: #ffd257;
+  --amber-soft: rgb(255 210 87 / 0.12);
   --info-soft: var(--teal-soft);
   --on-fill: #0a0b0b; /* text on accent/green fills */
   --code-bg: #071017;
