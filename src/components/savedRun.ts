@@ -1,11 +1,11 @@
-import { cards, type DeckId, type FlashCard } from '../content/cards'
+import { cards, type FlashCard, type SubDeckId } from '../content/cards'
+import { allSubDeckIds, migrateDecks } from './deckSelection'
 import { buildQueue, type Slot } from './reviewQueue'
-
-export type DeckFilter = DeckId | 'all'
 
 /** Everything needed to put the flash-cards page back the way it was left. */
 export interface SavedRun {
-  deck: DeckFilter
+  /** Sub-decks in this run. */
+  decks: SubDeckId[]
   hideKnown: boolean
   /** Cards known when "Hide known" was turned on. */
   hidden: string[]
@@ -20,10 +20,12 @@ export interface SavedRun {
   activeKey: string | null
 }
 
-const RUN_KEY = 'swift-guide:cards-run:v1'
+const RUN_KEY = 'swift-guide:cards-run:v2'
+/** Older runs stored a single `deck` instead of `decks`. */
+const RUN_KEY_V1 = 'swift-guide:cards-run:v1'
 
 export const freshRun = (all: FlashCard[]): SavedRun => ({
-  deck: 'all',
+  decks: allSubDeckIds,
   hideKnown: false,
   hidden: [],
   order: all.map((c) => c.id),
@@ -41,7 +43,7 @@ export const freshRun = (all: FlashCard[]): SavedRun => ({
  */
 export function restoreRun(saved: Partial<SavedRun> | null, all: FlashCard[]): SavedRun {
   if (!saved || !Array.isArray(saved.queue) || !Array.isArray(saved.order)) return freshRun(all)
-  const run: SavedRun = { ...freshRun([]), ...saved } as SavedRun
+  const run: SavedRun = { ...freshRun([]), ...saved, decks: migrateDecks(saved) } as SavedRun
   const byId = new Map(all.map((c) => [c.id, c]))
 
   const added = all.filter((c) => !run.order.includes(c.id))
@@ -51,7 +53,7 @@ export function restoreRun(saved: Partial<SavedRun> | null, all: FlashCard[]): S
   const changed = all.filter(
     (c) => run.queue.some((s) => s.cardId === c.id) && !kept.some((s) => s.cardId === c.id),
   )
-  const inDeck = [...added, ...changed].filter((c) => run.deck === 'all' || c.deck === run.deck)
+  const inDeck = [...added, ...changed].filter((c) => run.decks.includes(c.subdeck))
   const queue = [...kept, ...buildQueue(inDeck)]
 
   const keys = new Set(queue.map((s) => s.key))
@@ -75,9 +77,18 @@ export function restoreRun(saved: Partial<SavedRun> | null, all: FlashCard[]): S
   }
 }
 
+/** True once a run has been saved, so a first visit can open the deck library. */
+export function hasSavedRun(): boolean {
+  try {
+    return localStorage.getItem(RUN_KEY) !== null || localStorage.getItem(RUN_KEY_V1) !== null
+  } catch {
+    return true
+  }
+}
+
 export function loadRun(): SavedRun {
   try {
-    const raw = localStorage.getItem(RUN_KEY)
+    const raw = localStorage.getItem(RUN_KEY) ?? localStorage.getItem(RUN_KEY_V1)
     return restoreRun(raw ? JSON.parse(raw) : null, cards)
   } catch {
     return freshRun(cards)

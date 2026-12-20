@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { cards, decks } from '../content/cards'
+import { cards, decks, type SubDeckId } from '../content/cards'
 import { CardPrompt } from './CardPrompt'
 import { CodeBlock } from './CodeBlock'
 import { Inline } from './Inline'
 import { buildQueue, scheduleReview, shuffled, type Slot } from './reviewQueue'
-import { loadRun, saveRun, type DeckFilter } from './savedRun'
+import { cardsIn, summaryLabel } from './deckSelection'
+import { DeckLibrary, type RunChoice } from './DeckLibrary'
+import { hasSavedRun, loadRun, saveRun } from './savedRun'
 
 /** `known` = answered right, `again` = answered wrong (review it). */
 export type CardMark = 'known' | 'again'
@@ -32,7 +34,9 @@ export function FlashCards({
 }) {
   /** How the page was left last time. */
   const [saved] = useState(loadRun)
-  const [deck, setDeck] = useState<DeckFilter>(saved.deck)
+  const [selectedDecks, setSelectedDecks] = useState<SubDeckId[]>(saved.decks)
+  /** The deck library opens on first visit, and from the toolbar or the end card. */
+  const [libraryOpen, setLibraryOpen] = useState(() => !hasSavedRun())
   const [hideKnown, setHideKnown] = useState(saved.hideKnown)
   const [order, setOrder] = useState<string[]>(saved.order)
   /** The run: one slot per card, plus a repeat slot for each miss. */
@@ -57,7 +61,7 @@ export function FlashCards({
 
   useEffect(() => {
     saveRun({
-      deck,
+      decks: selectedDecks,
       hideKnown,
       hidden: [...hiddenSnapshot],
       order,
@@ -68,20 +72,20 @@ export function FlashCards({
       active,
       activeKey: queue[active]?.key ?? null,
     })
-  }, [deck, hideKnown, hiddenSnapshot, order, queue, picked, results, flipped, active])
+  }, [selectedDecks, hideKnown, hiddenSnapshot, order, queue, picked, results, flipped, active])
 
   useEffect(() => {
     const timers = flipTimers.current
     return () => timers.forEach((t) => clearTimeout(t))
   }, [])
 
-  /** Start a fresh run, optionally with a new deck, order or set of hidden cards. */
-  const restart = (next: { deck?: DeckFilter; order?: string[]; hidden?: Set<string> } = {}) => {
-    const d = next.deck ?? deck
+  /** Start a fresh run, optionally with new decks, order or set of hidden cards. */
+  const restart = (next: { decks?: SubDeckId[]; order?: string[]; hidden?: Set<string> } = {}) => {
+    const picked = next.decks ?? selectedDecks
     const hidden = next.hidden ?? (hideKnown ? hiddenSnapshot : new Set<string>())
     const run = (next.order ?? order)
       .map((id) => cardById.get(id)!)
-      .filter((c) => (d === 'all' || c.deck === d) && !hidden.has(c.id))
+      .filter((c) => picked.includes(c.subdeck) && !hidden.has(c.id))
     flipTimers.current.forEach((t) => clearTimeout(t))
     flipTimers.current.clear()
     scroller.current?.scrollTo({ top: 0 })
@@ -92,9 +96,16 @@ export function FlashCards({
     setQueue(buildQueue(run))
   }
 
-  const chooseDeck = (d: DeckFilter) => {
-    setDeck(d)
-    restart({ deck: d })
+  const startFromLibrary = (choice: RunChoice) => {
+    const known = new Set(Object.keys(marks).filter((id) => marks[id] === 'known'))
+    const hidden = choice.hideKnown ? known : new Set<string>()
+    const nextOrder = choice.shuffle ? shuffled(order) : order
+    setSelectedDecks(choice.decks)
+    setHideKnown(choice.hideKnown)
+    setHiddenSnapshot(hidden)
+    setOrder(nextOrder)
+    restart({ decks: choice.decks, order: nextOrder, hidden })
+    setLibraryOpen(false)
   }
 
   const toggleHideKnown = () => {
@@ -202,28 +213,19 @@ export function FlashCards({
 
   return (
     <div className="reels-page">
+      {libraryOpen && (
+        <DeckLibrary
+          marks={marks}
+          initial={{ decks: selectedDecks, hideKnown }}
+          onStart={startFromLibrary}
+          onClose={() => setLibraryOpen(false)}
+        />
+      )}
       <div className="reels-toolbar">
-        <div className="reels-decks" role="tablist" aria-label="Deck">
-          <button
-            role="tab"
-            aria-selected={deck === 'all'}
-            className={deck === 'all' ? 'is-active' : ''}
-            onClick={() => chooseDeck('all')}
-          >
-            All
-          </button>
-          {decks.map((d) => (
-            <button
-              key={d.id}
-              role="tab"
-              aria-selected={deck === d.id}
-              className={deck === d.id ? 'is-active' : ''}
-              onClick={() => chooseDeck(d.id)}
-            >
-              <span aria-hidden>{d.emoji}</span> {d.title}
-            </button>
-          ))}
-        </div>
+        <button className="reels-decks-btn" onClick={() => setLibraryOpen(true)}>
+          <span aria-hidden>🗂</span> {summaryLabel(selectedDecks)}
+          <small>{cardsIn(selectedDecks, cards).length} cards</small>
+        </button>
         <div className="reels-actions">
           <button className={hideKnown ? 'is-active' : ''} onClick={toggleHideKnown} aria-pressed={hideKnown}>
             Hide known
@@ -357,6 +359,7 @@ export function FlashCards({
               {cards.length} total
             </p>
             <div className="reel-end-actions">
+              <button onClick={() => setLibraryOpen(true)}>Pick decks</button>
               <button onClick={shuffle}>Shuffle &amp; restart</button>
               <button onClick={() => restart()}>Back to top</button>
               <button

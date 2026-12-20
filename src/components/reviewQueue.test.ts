@@ -6,6 +6,7 @@ const deckOf = (n: number): FlashCard[] =>
   Array.from({ length: n }, (_, i) => ({
     id: `c${i}`,
     deck: 'swift',
+    subdeck: 'basics',
     front: 'q',
     options: ['a', 'b', 'c'],
     answer: 0,

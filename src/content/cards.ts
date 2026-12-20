@@ -11,9 +11,32 @@ export interface Deck {
   emoji: string
 }
 
+export type SubDeckId =
+  | 'basics'
+  | 'optionals'
+  | 'structs-classes'
+  | 'enums-protocols'
+  | 'concurrency'
+  | 'state-data'
+  | 'views-layout'
+  | 'runtime-shipping'
+  | 'security'
+  | 'ux-real-world'
+
+/** A topic inside a group, picked in the deck library. */
+export interface SubDeck {
+  id: SubDeckId
+  /** The group it belongs to; drives the card colours. */
+  group: DeckId
+  title: string
+  emoji: string
+}
+
 export interface FlashCard {
   id: string
+  /** The group (Swift, SwiftUI, Mobile mindset). */
   deck: DeckId
+  subdeck: SubDeckId
   /** The question. */
   front: string
   /** 2–4 choices; order is shuffled on screen. */
@@ -34,11 +57,25 @@ export const decks: Deck[] = [
   { id: 'mindset', title: 'Mobile mindset', emoji: '📱' },
 ]
 
+export const subDecks: SubDeck[] = [
+  { id: 'basics', group: 'swift', title: 'Basics', emoji: '🔤' },
+  { id: 'optionals', group: 'swift', title: 'Optionals', emoji: '❓' },
+  { id: 'structs-classes', group: 'swift', title: 'Structs & classes', emoji: '🧱' },
+  { id: 'enums-protocols', group: 'swift', title: 'Enums, errors, protocols', emoji: '🧭' },
+  { id: 'concurrency', group: 'swift', title: 'Concurrency', emoji: '⚡️' },
+  { id: 'state-data', group: 'swiftui', title: 'State & data', emoji: '🔄' },
+  { id: 'views-layout', group: 'swiftui', title: 'Views, layout, navigation', emoji: '📐' },
+  { id: 'runtime-shipping', group: 'mindset', title: 'Runtime & shipping', emoji: '🚀' },
+  { id: 'security', group: 'mindset', title: 'Security & permissions', emoji: '🔐' },
+  { id: 'ux-real-world', group: 'mindset', title: 'UX in the real world', emoji: '👍' },
+]
+
 export const cards: FlashCard[] = [
   // ---------- Swift ----------
   {
     id: 'let-var',
     deck: 'swift',
+    subdeck: 'basics',
     front: "`let` vs `var` — which should be your default?",
     options: [
       "`let`",
@@ -53,6 +90,7 @@ export const cards: FlashCard[] = [
   {
     id: 'type-inference',
     deck: 'swift',
+    subdeck: 'basics',
     front: "After `var n = 8`, what happens with `n = \"eight\"`?",
     options: [
       "`n` becomes a `String`",
@@ -70,6 +108,7 @@ n = "eight"      // ❌ compile error`,
   {
     id: 'annotation-needed',
     deck: 'swift',
+    subdeck: 'basics',
     front: "Which line fails to compile?",
     options: [
       "`var n = 8`",
@@ -87,6 +126,7 @@ var count: Int          // no value yet`,
   {
     id: 'override-inference',
     deck: 'swift',
+    subdeck: 'basics',
     front: "You want `total` to start at 8 but be a `Double`. What do you write?",
     options: [
       "`var total = 8`",
@@ -103,6 +143,7 @@ total += 0.5     // ✅ 8.5`,
   {
     id: 'empty-vs-nil-array',
     deck: 'swift',
+    subdeck: 'optionals',
     front: "How does `var a: [String] = []` differ from `var b: [String]? = nil`?",
     options: [
       "They're the same thing",
@@ -119,6 +160,7 @@ b?.append("Fizz")  // does nothing: b is still nil`,
   {
     id: 'optional-meaning',
     deck: 'swift',
+    subdeck: 'optionals',
     front: "What does the `?` in `String?` actually mean?",
     options: [
       "It's a nullable `String` you can use directly, like JS",
@@ -133,6 +175,7 @@ b?.append("Fizz")  // does nothing: b is still nil`,
   {
     id: 'guard-let',
     deck: 'swift',
+    subdeck: 'optionals',
     front: "When do you reach for `guard let` instead of `if let`?",
     options: [
       "When you only need the value inside a small block",
@@ -151,6 +194,7 @@ b?.append("Fizz")  // does nothing: b is still nil`,
   {
     id: 'force-unwrap',
     deck: 'swift',
+    subdeck: 'optionals',
     front: "Why is `value!` a code smell?",
     options: [
       "It's slower than `if let`",
@@ -165,6 +209,7 @@ b?.append("Fizz")  // does nothing: b is still nil`,
   {
     id: 'wrapping',
     deck: 'swift',
+    subdeck: 'optionals',
     front: "What does it mean to **wrap** a value?",
     options: [
       "Putting it inside an Optional, which can also be `nil`",
@@ -181,6 +226,7 @@ name = nil                 // empty box`,
   {
     id: 'unwrapping',
     deck: 'swift',
+    subdeck: 'optionals',
     front: "`let name: String? = \"Json\"` — which line safely **unwraps** it?",
     options: [
       "`let text: String = name`",
@@ -200,6 +246,7 @@ name = nil                 // empty box`,
   {
     id: 'nil-coalescing',
     deck: 'swift',
+    subdeck: 'optionals',
     front: "`let nickname: String? = nil` — what is `nickname ?? \"Guest\"`?",
     options: [
       "`nil`",
@@ -214,6 +261,7 @@ name = nil                 // empty box`,
   {
     id: 'optional-chaining',
     deck: 'swift',
+    subdeck: 'optionals',
     front: "`let name: String? = \"Json\"` — what type is `name?.count`?",
     options: [
       "`Int`",
@@ -228,6 +276,7 @@ name = nil                 // empty box`,
   {
     id: 'struct-vs-class',
     deck: 'swift',
+    subdeck: 'structs-classes',
     front: "`struct` or `class` for a model type?",
     options: [
       "`class`, always",
@@ -242,6 +291,7 @@ name = nil                 // empty box`,
   {
     id: 'mutating',
     deck: 'swift',
+    subdeck: 'structs-classes',
     front: "Why does a struct method need the `mutating` keyword?",
     options: [
       "It makes the method `async`",
@@ -260,6 +310,7 @@ name = nil                 // empty box`,
   {
     id: 'struct-copy-on-assign',
     deck: 'swift',
+    subdeck: 'structs-classes',
     front: "`Point` is a **struct**. After this code, what is `a.x`?",
     options: [
       "`1`",
@@ -279,6 +330,7 @@ print(a.x) // 1`,
   {
     id: 'class-shared-reference',
     deck: 'swift',
+    subdeck: 'structs-classes',
     front: "Now `Point` is a **class**. Same code. What is `a.x`?",
     options: [
       "`1`",
@@ -298,6 +350,7 @@ print(a.x) // 9`,
   {
     id: 'let-struct-vs-class',
     deck: 'swift',
+    subdeck: 'structs-classes',
     front: "With `let`, which line fails to compile? (`Point` has `var x`)",
     options: [
       "`let p = PointStruct(x: 1); p.x = 2`",
@@ -312,6 +365,7 @@ print(a.x) // 9`,
   {
     id: 'identity-operator',
     deck: 'swift',
+    subdeck: 'structs-classes',
     front: "Which operator asks \"are these the very same instance?\"",
     options: [
       "`==`",
@@ -329,6 +383,7 @@ a === b // true: same instance`,
   {
     id: 'inheritance-only-classes',
     deck: 'swift',
+    subdeck: 'structs-classes',
     front: "Which of these can inherit from another type?",
     options: [
       "A `struct`",
@@ -343,6 +398,7 @@ a === b // true: same instance`,
   {
     id: 'memberwise-init',
     deck: 'swift',
+    subdeck: 'structs-classes',
     front: "A type has `var name: String` and `var age: Int` with no defaults and no `init`. Which compiles?",
     options: [
       "A `struct`: it gets a memberwise init for free",
@@ -359,6 +415,7 @@ let u = User(name: "Ada", age: 36)`,
   {
     id: 'deinit-classes',
     deck: 'swift',
+    subdeck: 'structs-classes',
     front: "Which type can have a `deinit` that runs when it's freed?",
     options: [
       "`struct`",
@@ -373,6 +430,7 @@ let u = User(name: "Ada", age: 36)`,
   {
     id: 'function-mutates-class',
     deck: 'swift',
+    subdeck: 'structs-classes',
     front: "A function takes a parameter and does `item.count += 1`. When does the caller see the change?",
     options: [
       "Always, for structs and classes",
@@ -387,6 +445,7 @@ let u = User(name: "Ada", age: 36)`,
   {
     id: 'struct-holding-class',
     deck: 'swift',
+    subdeck: 'structs-classes',
     front: "A struct has a `let model: Model` property, and `Model` is a class. You copy the struct. What happens to `model`?",
     options: [
       "The copy gets its own deep copy of the `Model`",
@@ -401,6 +460,7 @@ let u = User(name: "Ada", age: 36)`,
   {
     id: 'enum-associated',
     deck: 'swift',
+    subdeck: 'enums-protocols',
     front: "What's the Swift equivalent of a TS discriminated union?",
     options: [
       "A `class` hierarchy",
@@ -420,6 +480,7 @@ let u = User(name: "Ada", age: 36)`,
   {
     id: 'throws',
     deck: 'swift',
+    subdeck: 'enums-protocols',
     front: "How do you call a function marked `throws`?",
     options: [
       "Call it normally",
@@ -434,6 +495,7 @@ let u = User(name: "Ada", age: 36)`,
   {
     id: 'protocol',
     deck: 'swift',
+    subdeck: 'enums-protocols',
     front: "A `protocol` is closest to what in TypeScript?",
     options: [
       "An abstract class only",
@@ -448,6 +510,7 @@ let u = User(name: "Ada", age: 36)`,
   {
     id: 'some-any',
     deck: 'swift',
+    subdeck: 'enums-protocols',
     front: "`some View` vs `any View` — what's the difference?",
     options: [
       "They're aliases for the same thing",
@@ -462,6 +525,7 @@ let u = User(name: "Ada", age: 36)`,
   {
     id: 'weak-self',
     deck: 'swift',
+    subdeck: 'concurrency',
     front: "Why do you see `[weak self]` in closures?",
     options: [
       "Closures can't access `self` otherwise",
@@ -479,6 +543,7 @@ let u = User(name: "Ada", age: 36)`,
   {
     id: 'async-let',
     deck: 'swift',
+    subdeck: 'concurrency',
     front: "How do you run two async calls in parallel (like `Promise.all`)?",
     options: [
       "Two `await`s in a row",
@@ -496,6 +561,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'main-actor',
     deck: 'swift',
+    subdeck: 'concurrency',
     front: "What does `@MainActor` guarantee?",
     options: [
       "The code runs on a background thread",
@@ -510,6 +576,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'actor',
     deck: 'swift',
+    subdeck: 'concurrency',
     front: "What problem does an `actor` solve?",
     options: [
       "Memory leaks",
@@ -524,6 +591,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'task-group',
     deck: 'swift',
+    subdeck: 'concurrency',
     front: "When do you reach for a task group instead of `async let`?",
     options: [
       "When the number of tasks is only known at runtime",
@@ -538,6 +606,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'cancel-cooperative',
     deck: 'swift',
+    subdeck: 'concurrency',
     front: "You call `task.cancel()` on a task stuck in a tight loop of your own code. What happens?",
     options: [
       "The loop stops immediately",
@@ -556,6 +625,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'actor-reentrancy',
     deck: 'swift',
+    subdeck: 'concurrency',
     front: "An actor method hits an `await` halfway through. What can happen at that point?",
     options: [
       "Nothing: the actor is locked until the method returns",
@@ -570,6 +640,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'sendable',
     deck: 'swift',
+    subdeck: 'concurrency',
     front: "What does the `Sendable` protocol promise?",
     options: [
       "The type can be encoded to JSON",
@@ -584,6 +655,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'await-thread',
     deck: 'swift',
+    subdeck: 'concurrency',
     front: "What is the biggest difference between `await` in JavaScript and in Swift?",
     options: [
       "Swift's `await` blocks the thread",
@@ -600,6 +672,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'view-is-struct',
     deck: 'swiftui',
+    subdeck: 'views-layout',
     front: "A SwiftUI `View` is a struct. Why does that matter?",
     options: [
       "Views live as long as the screen does",
@@ -614,6 +687,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'state',
     deck: 'swiftui',
+    subdeck: 'state-data',
     front: "`@State` is SwiftUI's version of which React hook?",
     options: [
       "`useRef`",
@@ -629,6 +703,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'binding',
     deck: 'swiftui',
+    subdeck: 'state-data',
     front: "What's a `@Binding` and how do you create one?",
     options: [
       "A copy of the parent's state",
@@ -643,6 +718,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'observable',
     deck: 'swiftui',
+    subdeck: 'state-data',
     front: "How do you share a model across many views?",
     options: [
       "A global `var`",
@@ -660,6 +736,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'environment',
     deck: 'swiftui',
+    subdeck: 'state-data',
     front: "What's the SwiftUI equivalent of React Context?",
     options: [
       "`@Binding`",
@@ -674,6 +751,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'task-modifier',
     deck: 'swiftui',
+    subdeck: 'state-data',
     front: "Where should a screen kick off its data load?",
     options: [
       "In the view's `init`",
@@ -690,6 +768,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'modifier-order',
     deck: 'swiftui',
+    subdeck: 'views-layout',
     front: "Does modifier order matter? `.padding().background(.red)` vs `.background(.red).padding()`",
     options: [
       "No — modifiers are applied as a set",
@@ -704,6 +783,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'layout-negotiation',
     deck: 'swiftui',
+    subdeck: 'views-layout',
     front: "How does SwiftUI layout differ from CSS?",
     options: [
       "Cascading styles, like CSS",
@@ -718,6 +798,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'navigation-stack',
     deck: 'swiftui',
+    subdeck: 'views-layout',
     front: "How do you do push navigation (like a router)?",
     options: [
       "`TabView`",
@@ -732,6 +813,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'list-identity',
     deck: 'swiftui',
+    subdeck: 'views-layout',
     front: "Why must items in a `List` / `ForEach` be `Identifiable`?",
     options: [
       "So SwiftUI can track rows across updates — like React's `key`",
@@ -746,6 +828,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'preview',
     deck: 'swiftui',
+    subdeck: 'views-layout',
     front: "What's the fastest UI feedback loop in Xcode?",
     options: [
       "Re-running on the simulator every change",
@@ -762,6 +845,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'killed-anytime',
     deck: 'mindset',
+    subdeck: 'runtime-shipping',
     front: "The user swipes to Messages for 10 minutes. Is your app still running?",
     options: [
       "Yes — it keeps running until the user quits",
@@ -776,6 +860,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'main-thread',
     deck: 'mindset',
+    subdeck: 'runtime-shipping',
     front: "How long do you have to draw a frame on a 120 Hz iPhone or iPad?",
     options: [
       "About 100 ms",
@@ -790,6 +875,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'no-hotfix',
     deck: 'mindset',
+    subdeck: 'runtime-shipping',
     front: "You find a bug after release. How fast can you ship the fix?",
     options: [
       "Instantly, like a web deploy",
@@ -804,6 +890,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'many-versions',
     deck: 'mindset',
+    subdeck: 'runtime-shipping',
     front: "Unlike the web, how many versions of your app are live at once?",
     options: [
       "One — everyone updates instantly",
@@ -817,6 +904,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'offline',
     deck: 'mindset',
+    subdeck: 'ux-real-world',
     front: "What should a screen show on a subway with no signal?",
     options: [
       "Cached data with a timestamp, retrying later",
@@ -830,6 +918,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'optimistic-ui',
     deck: 'mindset',
+    subdeck: 'ux-real-world',
     front: "A tap triggers a 600 ms request. What does the user see?",
     options: [
       "Nothing until the response arrives",
@@ -843,6 +932,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'secrets-storage',
     deck: 'mindset',
+    subdeck: 'security',
     front: "Where do you store an auth token on iOS?",
     options: [
       "`UserDefaults`",
@@ -857,6 +947,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'sandbox',
     deck: 'mindset',
+    subdeck: 'security',
     front: "Can your app read another app's files?",
     options: [
       "Yes, any file",
@@ -871,6 +962,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'permissions',
     deck: 'mindset',
+    subdeck: 'security',
     front: "When should you ask for notification or location permission?",
     options: [
       "On first launch, all at once",
@@ -884,6 +976,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'every-size',
     deck: 'mindset',
+    subdeck: 'ux-real-world',
     front: "Your layout looks perfect on your iPhone. What haven't you tested?",
     options: [
       "Nothing — all iPhones share one size",
@@ -898,6 +991,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'thumb-zone',
     deck: 'mindset',
+    subdeck: 'ux-real-world',
     front: "Where do primary actions belong on a phone?",
     options: [
       "Top-left, like a website nav",
@@ -912,6 +1006,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'battery',
     deck: 'mindset',
+    subdeck: 'ux-real-world',
     front: "Why not just poll the server every 5 seconds?",
     options: [
       "Polling is free on iOS",
@@ -925,6 +1020,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'deep-links',
     deck: 'mindset',
+    subdeck: 'ux-real-world',
     front: "How many ways can a user enter your app?",
     options: [
       "Only from the home screen icon",
@@ -939,6 +1035,7 @@ let (u, f) = try await (user, feed)`,
   {
     id: 'crash-metrics',
     deck: 'mindset',
+    subdeck: 'runtime-shipping',
     front: "How do you know your app crashed on a user's phone?",
     options: [
       "The browser console",

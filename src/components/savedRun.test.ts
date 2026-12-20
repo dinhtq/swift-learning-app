@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { FlashCard } from '../content/cards'
+import { allSubDeckIds } from './deckSelection'
 import { freshRun, restoreRun, type SavedRun } from './savedRun'
 
 const card = (id: string): FlashCard => ({
   id,
   deck: 'swift',
+  subdeck: 'basics',
   front: 'q',
   options: ['a', 'b'],
   answer: 0,
@@ -48,5 +50,22 @@ describe('saved flash-card run', () => {
     const done = { ...onB(), active: 3, activeKey: null }
     expect(restoreRun(done, three).activeKey).toBeNull()
     expect(restoreRun(done, [...three, card('new')]).activeKey).toBe('new#0')
+  })
+
+  it('turns an older single-deck run into sub-decks', () => {
+    const old = { ...onB(), decks: undefined, deck: 'swiftui' } as unknown as Partial<SavedRun>
+    const run = restoreRun(old, three)
+    expect(run.decks).toEqual(['state-data', 'views-layout'])
+    // The cards here are all in 'basics' (Swift), so none belong to the saved SwiftUI selection.
+    expect(run.queue.map((s) => s.cardId)).toEqual(['a', 'b', 'c'])
+    expect(restoreRun({ ...onB(), decks: undefined, deck: 'all' } as unknown as Partial<SavedRun>, three).decks).toEqual(
+      allSubDeckIds,
+    )
+  })
+
+  it('adds new cards only when their sub-deck is selected', () => {
+    const other: FlashCard = { ...card('new'), subdeck: 'security', deck: 'mindset' }
+    const saved = { ...onB(), decks: ['basics' as const] }
+    expect(restoreRun(saved, [...three, other]).queue.map((s) => s.cardId)).toEqual(['a', 'b', 'c'])
   })
 })
