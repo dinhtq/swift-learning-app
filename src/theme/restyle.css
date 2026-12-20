@@ -177,10 +177,26 @@
   }
 }
 @media (max-width: 820px) {
+  /* On phones the index is an off-canvas drawer, not a column. */
   .manual .sidebar {
+    position: fixed;
     top: 0;
+    left: 0;
     height: 100dvh;
     z-index: 45;
+    width: min(var(--sidebar-w), 86vw);
+    background: var(--surface);
+    box-shadow: 12px 0 40px rgb(0 0 0 / 0.5);
+    transform: translateX(-100%);
+  }
+  .manual .sidebar.open {
+    transform: none;
+  }
+  .manual .sidebar.collapsed {
+    display: block;
+  }
+  .manual .main {
+    width: 100%;
   }
   .manual .main {
     padding: 14px 18px 60px;
