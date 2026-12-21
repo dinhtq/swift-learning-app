@@ -1,4 +1,5 @@
 import type { CardMark } from './components/FlashCards'
+import type { SoundCategory } from './sound/sfx'
 
 export interface Progress {
   completed: string[]
@@ -14,6 +15,13 @@ export interface Progress {
   buildLast?: string
   /** Menu sounds on. Local to this device, not synced. */
   sound?: boolean
+  /** Sound pack, volume and muted categories. Local to this device, not synced. */
+  soundPrefs?: {
+    /** A pack id; may name a pack that has since been removed, so check it with isPackId. */
+    pack?: string
+    volume?: number
+    muted?: SoundCategory[]
+  }
   /** Last lesson opened in the Field Manual. */
   lastLesson?: string
   /** Flash-card marks by card id. */

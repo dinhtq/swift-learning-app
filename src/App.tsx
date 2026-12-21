@@ -13,10 +13,10 @@ import type { Progress } from './progress'
 import { href, parseRoute, sectionOf, type Route } from './router'
 import { HintBar, type Hint } from './shell/HintBar'
 import { IconRail } from './shell/IconRail'
-import { Icon } from './shell/icons'
 import { RankBadge } from './shell/RankBadge'
 import { railItems } from './shell/sections'
-import { play, setSoundEnabled } from './sound/sfx'
+import { defaultSoundPrefs, isPackId, play, setSoundPrefs, type SoundPrefs } from './sound/sfx'
+import { SoundSettings } from './sound/SoundSettings'
 import { statsFor } from './stats'
 import { useSync } from './sync/useSync'
 import './App.css'
@@ -91,7 +91,14 @@ export default function App() {
     document.documentElement.dataset.theme = 'dark'
   }, [])
 
-  useEffect(() => setSoundEnabled(progress.sound ?? false), [progress.sound])
+  const soundPrefs: SoundPrefs = {
+    ...defaultSoundPrefs,
+    ...progress.soundPrefs,
+    pack: isPackId(progress.soundPrefs?.pack) ? progress.soundPrefs.pack : defaultSoundPrefs.pack,
+    enabled: progress.sound ?? false,
+  }
+  // Keep the engine in step with saved prefs (runs before any click can play).
+  setSoundPrefs(soundPrefs)
 
   useEffect(() => {
     const onHash = () => {
@@ -157,11 +164,9 @@ export default function App() {
     if (route.kind === 'lesson' && fromMission) navigate(href.mission(fromMission))
     else navigate(href.missions())
   }
-  const toggleSound = () => {
-    const on = !(progress.sound ?? false)
-    setSoundEnabled(on)
-    setProgress((p) => ({ ...p, sound: on }))
-    if (on) play('select')
+  const changeSound = ({ enabled, ...rest }: SoundPrefs) => {
+    setSoundPrefs({ enabled, ...rest })
+    setProgress((p) => ({ ...p, sound: enabled, soundPrefs: rest }))
   }
 
   useKeys(
@@ -179,15 +184,7 @@ export default function App() {
         <div className="top-cluster">
           <RankBadge rank={stats.rank} compact />
           <SyncStatus sync={sync} />
-          <button
-            className="icon-btn"
-            onClick={toggleSound}
-            aria-pressed={progress.sound ?? false}
-            aria-label={progress.sound ? 'Mute menu sounds' : 'Turn on menu sounds'}
-            title={progress.sound ? 'Sound on' : 'Sound off'}
-          >
-            <Icon name={progress.sound ? 'soundOn' : 'soundOff'} size={18} />
-          </button>
+          <SoundSettings prefs={soundPrefs} onChange={changeSound} />
         </div>
 
         {route.kind === 'missions' && (

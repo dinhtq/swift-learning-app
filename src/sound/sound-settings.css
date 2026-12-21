@@ -1,0 +1,213 @@
+/* ===== Sound settings popover (top cluster) ===== */
+.sound-settings {
+  position: relative;
+}
+.sound-panel {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: -4px;
+  z-index: 60;
+  width: 248px;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: rgb(18 20 19 / 0.96);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 18px 50px rgb(0 0 0 / 0.55), inset 0 1px 0 rgb(var(--accent-rgb) / 0.08);
+  animation: sound-in 0.16s var(--ease);
+}
+@keyframes sound-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.sound-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.sound-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.sound-body {
+  display: grid;
+  gap: 12px;
+  transition: opacity 0.15s;
+}
+.sound-body.is-off {
+  opacity: 0.4;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+/* Switch */
+.sound-switch {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+.sound-switch input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.sound-switch-track {
+  position: relative;
+  width: 32px;
+  height: 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: 99px;
+  background: var(--surface-2);
+  transition: background 0.15s, border-color 0.15s;
+}
+.sound-switch-track::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 99px;
+  background: var(--muted);
+  transition: transform 0.18s var(--ease), background 0.15s;
+}
+.sound-switch input:checked + .sound-switch-track {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.sound-switch input:checked + .sound-switch-track::after {
+  transform: translateX(14px);
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+.sound-switch input:focus-visible + .sound-switch-track {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Volume row */
+.sound-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+}
+.sound-value {
+  width: 24px;
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--accent);
+}
+.sound-range {
+  flex: 1;
+  height: 18px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.sound-range::-webkit-slider-runnable-track {
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent) var(--fill), var(--surface-3) var(--fill));
+}
+.sound-range::-moz-range-track {
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent) var(--fill), var(--surface-3) var(--fill));
+}
+.sound-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  margin-top: -4.5px;
+  border-radius: 99px;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px rgb(var(--accent-rgb) / 0.2);
+}
+.sound-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border: none;
+  border-radius: 99px;
+  background: var(--accent);
+}
+
+/* Pack: segmented control */
+.sound-seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.sound-seg button {
+  padding: 6px 0;
+  border: none;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.sound-seg button:hover {
+  color: var(--text);
+}
+.sound-seg button.is-on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px rgb(var(--accent-rgb) / 0.5);
+}
+
+/* Categories: toggle chips */
+.sound-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sound-chips button {
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--faint);
+  font-size: 12px;
+  text-decoration: line-through;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+.sound-chips button.is-on {
+  border-color: rgb(var(--accent-rgb) / 0.5);
+  background: var(--accent-soft);
+  color: var(--text);
+  text-decoration: none;
+}
+.sound-seg button:focus-visible,
+.sound-chips button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+@media (max-width: 720px) {
+  .sound-panel {
+    position: fixed;
+    top: 60px;
+    right: 12px;
+    width: 248px;
+  }
+}
