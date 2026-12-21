@@ -3,17 +3,21 @@ export interface Hint {
   label: string
 }
 
-/** Bottom key-hint strip, hidden on touch screens. */
-export function HintBar({ hints }: { hints: Hint[] }) {
-  if (!hints.length) return null
+const row = (hints: Hint[]) =>
+  hints.map((h) => (
+    <span key={h.label} className="hint">
+      <kbd>{h.key}</kbd>
+      {h.label}
+    </span>
+  ))
+
+/** Bottom key-hint strip, hidden on touch screens. App-wide keys on the left, this screen's on the right. */
+export function HintBar({ hints, global = [] }: { hints: Hint[]; global?: Hint[] }) {
+  if (!hints.length && !global.length) return null
   return (
     <footer className="hint-bar" aria-hidden>
-      {hints.map((h) => (
-        <span key={h.label} className="hint">
-          <kbd>{h.key}</kbd>
-          {h.label}
-        </span>
-      ))}
+      <div className="hint-group is-global">{row(global)}</div>
+      <div className="hint-group">{row(hints)}</div>
     </footer>
   )
 }

@@ -292,7 +292,7 @@
   z-index: 35;
   height: var(--hint-h);
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   align-items: center;
   gap: 22px;
   padding: 0 28px;
@@ -355,6 +355,257 @@
   border-width: 0 2px 2px 0;
 }
 
+/* ---- Hint groups ---- */
+.hint-group {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+.hint-group.is-global {
+  opacity: 0.75;
+}
+[data-input='keyboard'] .hint-bar {
+  color: var(--text);
+}
+[data-input='keyboard'] .hint kbd {
+  border-color: rgb(var(--accent-rgb) / 0.6);
+}
+
+/* ---- Skip link: first Tab stop, hidden until focused ---- */
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 200;
+  padding: 6px 14px 4px;
+  background: var(--accent);
+  color: var(--on-fill);
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+
+/* ---- Main menu: signal wave, rank text, expanded state ---- */
+.rail > :not(.signal-wave) {
+  position: relative;
+  z-index: 1;
+}
+.signal-wave {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 56px;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  opacity: 0.28;
+  /* Soft edges: fades out toward the top, bottom and the tips of the bars. */
+  mask-image:
+    linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent),
+    linear-gradient(90deg, #000 40%, transparent);
+  mask-composite: intersect;
+  transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 1.2s ease;
+}
+.rail-rank {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.rail-rank-text {
+  display: none;
+}
+.menu-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  background: rgb(0 0 0 / 0.45);
+  backdrop-filter: blur(8px) saturate(0.8);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+.rail-index {
+  display: none;
+}
+
+@media (min-width: 821px) {
+  .rail {
+    --menu-ease: cubic-bezier(0.22, 1, 0.36, 1); /* long, soft ease-out */
+    transition:
+      width 0.55s var(--menu-ease),
+      padding 0.55s var(--menu-ease),
+      background 0.5s ease;
+  }
+  .rail.is-open {
+    width: var(--menu-w);
+    align-items: stretch;
+    padding: 18px 0 18px 28px;
+    border-right-color: transparent;
+    background:
+      linear-gradient(180deg, rgb(var(--accent-rgb) / 0.1), transparent 35%),
+      linear-gradient(90deg, rgb(11 13 12 / 0.97) 0%, rgb(11 13 12 / 0.88) 60%, rgb(11 13 12 / 0.15) 100%);
+  }
+  .rail.is-open .signal-wave {
+    width: 150px;
+    opacity: 0.55;
+  }
+  .menu-scrim.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* Rank: badge plus title and XP. */
+  .rail.is-open .rail-rank-text {
+    display: flex;
+    flex-direction: column;
+    font-family: var(--font-display);
+    text-transform: uppercase;
+    letter-spacing: var(--tracking-display);
+    line-height: 1.1;
+    animation: menu-in 0.6s var(--menu-ease) both;
+  }
+  .rail-rank-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .rail-rank-xp {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Items become a big labelled list. */
+  .rail.is-open .rail-items {
+    width: 100%;
+    margin-top: 72px;
+    gap: 2px;
+  }
+  .rail.is-open .rail-item {
+    width: 100%;
+    height: auto;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 10px 0 8px 4px;
+    background: none;
+    outline: none !important;
+    box-shadow: none !important;
+  }
+  .rail.is-open .rail-item > svg {
+    flex-shrink: 0;
+  }
+  .rail.is-open .rail-label {
+    position: relative;
+    left: auto;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--muted);
+    font-size: 30px;
+    line-height: 1;
+    opacity: 1;
+    transform: none;
+    transition: font-size 0.35s var(--menu-ease), color 0.25s, text-shadow 0.35s;
+    animation: menu-in 0.6s var(--menu-ease) both;
+  }
+  .rail.is-open li:nth-child(1) .rail-label {
+    animation-delay: 0.08s;
+  }
+  .rail.is-open li:nth-child(2) .rail-label {
+    animation-delay: 0.12s;
+  }
+  .rail.is-open li:nth-child(3) .rail-label {
+    animation-delay: 0.16s;
+  }
+  .rail.is-open li:nth-child(4) .rail-label {
+    animation-delay: 0.2s;
+  }
+  .rail.is-open .rail-item.is-active:not(.is-focus) {
+    color: var(--accent);
+  }
+  .rail.is-open .rail-item.is-active:not(.is-focus) .rail-label {
+    color: rgb(var(--accent-rgb) / 0.8);
+  }
+
+  /* The highlighted item: huge, glowing, ghosted, with its index tag and a band behind. */
+  .rail.is-open .rail-item.is-focus {
+    color: var(--accent);
+    padding: 26px 0 14px 4px;
+  }
+  .rail.is-open .rail-item.is-focus .rail-label {
+    font-size: 64px;
+    font-weight: 700;
+    color: color-mix(in srgb, var(--accent) 55%, #fff);
+    text-shadow:
+      -3px 4px 0 rgb(var(--accent-rgb) / 0.16),
+      0 0 22px var(--accent-glow);
+  }
+  .rail.is-open .rail-item.is-focus .rail-index {
+    display: block;
+    position: absolute;
+    top: -16px;
+    left: 2px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    text-shadow: none;
+  }
+  .rail.is-open .rail-item.is-focus::after {
+    content: '';
+    position: absolute;
+    left: 40px;
+    right: 24px;
+    bottom: 2px;
+    height: 42%;
+    background: linear-gradient(90deg, rgb(var(--accent-rgb) / 0.2), rgb(var(--accent-rgb) / 0.1) 70%, transparent);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  /* The light streak under the highlight; replaces the collapsed active bar. */
+  .rail.is-open .rail-item::before {
+    display: none;
+  }
+  .rail.is-open .rail-item.is-focus::before {
+    content: '';
+    display: block;
+    position: absolute;
+    left: -28px;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: auto;
+    height: 2px;
+    background: linear-gradient(90deg, #fff 0%, color-mix(in srgb, var(--accent) 60%, #fff) 18%, rgb(var(--accent-rgb) / 0.5) 55%, transparent 100%);
+    box-shadow: 0 0 10px var(--accent-glow), 0 0 2px #fff;
+    animation: streak-in 0.7s var(--menu-ease) 0.1s both;
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+    filter: blur(2px);
+  }
+}
+@keyframes streak-in {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
 /* ---- Touch screens: no key hints ---- */
 @media (hover: none) {
   .hint-bar {
@@ -383,7 +634,9 @@
     background: rgb(13 15 13 / 0.96);
     backdrop-filter: blur(12px);
   }
-  .rail > .rank-badge {
+  .rail-rank,
+  .signal-wave,
+  .menu-scrim {
     display: none;
   }
   .rail-items {
@@ -450,5 +703,12 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 16px;
+  }
+}
+
+/* Wide screens: the menu itself shows labels, so the collapsed rail needs no tooltips. */
+@media (min-width: 821px) {
+  .rail:not(.is-open) .rail-label {
+    opacity: 0 !important;
   }
 }

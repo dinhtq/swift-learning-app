@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useFocusTrap } from '../hooks/useFocusTrap'
 import { cards, decks, subDecks, type SubDeckId } from '../content/cards'
 import {
   allSubDeckIds,
@@ -47,6 +48,8 @@ export function DeckLibrary({
   const [shuffle, setShuffle] = useState(false)
   const stats = useMemo(() => deckStats(cards, marks), [marks])
   const count = cardsIn(selected, cards).length
+  const dialog = useRef<HTMLDivElement>(null)
+  useFocusTrap(dialog)
   const missedTotal = allSubDeckIds.reduce((n, id) => n + stats[id].missed, 0)
 
   useEffect(() => {
@@ -68,7 +71,7 @@ export function DeckLibrary({
   }
 
   return (
-    <div className="deck-library" role="dialog" aria-label="Choose decks">
+    <div className="deck-library" role="dialog" aria-modal="true" aria-label="Choose decks" ref={dialog} tabIndex={-1}>
       <div className="deck-library-head">
         <div>
           <div className="page-crumbs display">

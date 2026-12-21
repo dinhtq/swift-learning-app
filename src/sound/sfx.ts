@@ -217,7 +217,17 @@ function fire(pack: SoundPackId, s: Sfx) {
   recipes[pack][s](au.a, au.out)
 }
 
+type SfxListener = (s: Sfx) => void
+const listeners = new Set<SfxListener>()
+
+/** Subscribe to every `play()` call, sound on or off (visuals can react to it). Returns an unsubscribe. */
+export function onSfx(fn: SfxListener): () => void {
+  listeners.add(fn)
+  return () => void listeners.delete(fn)
+}
+
 export function play(s: Sfx) {
+  listeners.forEach((fn) => fn(s))
   if (!prefs.enabled || prefs.volume <= 0 || prefs.muted.includes(categoryOf[s])) return
   fire(prefs.pack, s)
 }

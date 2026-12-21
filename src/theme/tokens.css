@@ -51,6 +51,7 @@
   /* Shape and layout */
   --radius: 3px;
   --rail-w: 76px;
+  --menu-w: 520px; /* expanded main menu */
   --hint-h: 40px;
   --tabbar-h: 64px;
   --sidebar-w: 290px;

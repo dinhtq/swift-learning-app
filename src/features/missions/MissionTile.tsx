@@ -28,6 +28,7 @@ export function MissionTile({
       type="button"
       className={`ms-tile is-${look} ${focused ? 'is-focused' : ''}`}
       aria-pressed={focused}
+      data-mission={mission.id}
       aria-label={`Mission ${number}: ${mission.title}. ${look}. ${progress.checked} of ${progress.total} objectives.`}
       onMouseEnter={onFocus}
       onFocus={onFocus}

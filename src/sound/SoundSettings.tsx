@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useFocusTrap } from '../hooks/useFocusTrap'
 import { Icon } from '../shell/icons'
 import { categories, packs, preview, type SoundCategory, type SoundPrefs } from './sfx'
 import './sound-settings.css'
@@ -12,6 +13,8 @@ interface Props {
 export function SoundSettings({ prefs, onChange }: Props) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  useFocusTrap(panel, open)
 
   // Close on outside click and on Esc. Esc is caught before the page's own
   // Esc (= Back) binding so closing the panel doesn't also leave the screen.
@@ -53,7 +56,7 @@ export function SoundSettings({ prefs, onChange }: Props) {
       </button>
 
       {open && (
-        <div className="sound-panel" role="dialog" aria-label="Sound settings">
+        <div className="sound-panel" role="dialog" aria-label="Sound settings" ref={panel} tabIndex={-1}>
           <header className="sound-head">
             <span className="sound-title">Audio</span>
             <label className="sound-switch">

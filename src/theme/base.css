@@ -52,6 +52,25 @@ pre {
   outline-offset: 2px;
 }
 
+/* Keyboard mode (set by useInputMode): no cursor, louder focus rings. */
+[data-input='keyboard'],
+[data-input='keyboard'] * {
+  cursor: none !important;
+}
+[data-input='keyboard'] :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  box-shadow:
+    0 0 0 5px var(--accent-soft),
+    0 0 18px var(--accent-glow);
+}
+/* Headings and regions that only receive focus after navigation stay quiet. */
+[tabindex='-1']:focus,
+[tabindex='-1']:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
 ::selection {
   background: var(--accent);
   color: var(--on-fill);

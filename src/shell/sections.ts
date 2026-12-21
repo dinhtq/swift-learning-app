@@ -15,3 +15,12 @@ export const railItems = (lastLessonId: string): RailItem[] => [
   { id: 'drills', label: 'Drills', icon: 'drills', href: href.drills() },
   { id: 'briefing-room', label: 'Briefing Room', icon: 'briefing', href: href.briefingRoom() },
 ]
+
+/** The item `step` places away from `current`, wrapping at both ends (Q/E bumpers). */
+export function cycleSection<T extends { id: string }>(items: T[], current: string, step: 1 | -1): T {
+  const i = Math.max(0, items.findIndex((it) => it.id === current))
+  return items[(i + step + items.length) % items.length]
+}
+
+/** Menu index tag, MW-style: 0 → "01.00". */
+export const menuIndex = (i: number) => `${String(i + 1).padStart(2, '0')}.00`

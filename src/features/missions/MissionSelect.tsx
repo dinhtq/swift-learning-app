@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Mission, MissionProgress } from '../../content/build'
 import { gridStep, useKeys } from '../../hooks/useKeys'
 import { PageHeader } from '../../shell/PageHeader'
@@ -38,6 +38,13 @@ export function MissionSelect({
     play('select')
     onDeploy(id)
   }
+
+  // Keyboard mode: keep real focus on the highlighted tile, so Enter and Tab start from it.
+  useEffect(() => {
+    if (document.documentElement.dataset.input !== 'keyboard') return
+    const tile = document.querySelector<HTMLElement>(`[data-mission="${focusId}"]`)
+    if (tile && tile !== document.activeElement && !document.querySelector('.rail.is-open')) tile.focus()
+  }, [focusId])
 
   useKeys({
     ArrowUp: (e) => (e.preventDefault(), focus(gridStep(grid, focusId, e.key))),

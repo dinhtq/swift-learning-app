@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { allLessons } from './content'
 import { FlashCards, type CardMark } from './components/FlashCards'
 import { SyncStatus } from './components/SyncStatus'
@@ -8,13 +8,15 @@ import { FieldManual } from './features/manual/FieldManual'
 import { CompleteOverlay, type Celebration } from './features/missions/CompleteOverlay'
 import { MissionBriefing } from './features/missions/MissionBriefing'
 import { MissionSelect } from './features/missions/MissionSelect'
+import { useInputMode } from './hooks/useInputMode'
 import { useKeys } from './hooks/useKeys'
 import type { Progress } from './progress'
 import { href, parseRoute, sectionOf, type Route } from './router'
 import { HintBar, type Hint } from './shell/HintBar'
 import { IconRail } from './shell/IconRail'
 import { RankBadge } from './shell/RankBadge'
-import { railItems } from './shell/sections'
+import { focusContent } from './shell/focusContent'
+import { cycleSection, railItems } from './shell/sections'
 import { defaultSoundPrefs, isPackId, play, setSoundPrefs, type SoundPrefs } from './sound/sfx'
 import { SoundSettings } from './sound/SoundSettings'
 import { statsFor } from './stats'
@@ -67,8 +69,20 @@ const hintsFor: Record<Route['kind'], Hint[]> = {
     { key: 'Space', label: 'Why' },
     { key: 'R', label: 'Retry' },
   ],
-  'briefing-room': [{ key: 'Esc', label: 'Back' }],
+  'briefing-room': [
+    { key: '↑ ↓', label: 'Scroll' },
+    { key: 'Esc', label: 'Back' },
+  ],
 }
+
+/** Shown on every screen, on the left of the hint bar. */
+const globalHints: Hint[] = [
+  { key: 'Q E', label: 'Section' },
+  { key: 'M', label: 'Menu' },
+]
+
+/** A modal is up (deck library, sound panel, mission complete): global keys stand down. */
+const modalOpen = () => !!document.querySelector('[role="dialog"]')
 
 export default function App() {
   const [hash, setHash] = useState(window.location.hash)
@@ -78,6 +92,8 @@ export default function App() {
   /** The mission a lesson was opened from, so Back returns there. */
   const [fromMission, setFromMission] = useState<string | null>(null)
   const [celebration, setCelebration] = useState<Celebration | null>(null)
+  const [menuOpen, setMenuOpen] = useState(false)
+  useInputMode()
 
   useEffect(() => {
     try {
@@ -106,11 +122,19 @@ export default function App() {
       setHash(window.location.hash)
       setProgress((p) => rememberRoute(p, r))
       if (r.kind !== 'lesson') setFromMission(null)
+      setMenuOpen(false)
       window.scrollTo({ top: 0 })
     }
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
+
+  // Land keyboard users at the top of each new page once it has rendered (not on first load).
+  const mounted = useRef(false)
+  useEffect(() => {
+    if (mounted.current) focusContent()
+    mounted.current = true
+  }, [hash])
 
   const navigate = useCallback((to: string) => {
     window.location.hash = to.replace(/^#/, '')
@@ -169,6 +193,30 @@ export default function App() {
     setProgress((p) => ({ ...p, sound: enabled, soundPrefs: rest }))
   }
 
+  const items = railItems(lessonId)
+  const switchSection = (step: 1 | -1) => {
+    if (modalOpen()) return
+    play('select')
+    navigate(cycleSection(items, sectionOf(route), step).href)
+  }
+  const toggleMenu = () => {
+    if (modalOpen()) return
+    if (menuOpen) {
+      play('back')
+      setMenuOpen(false)
+      if (document.querySelector('.rail')?.contains(document.activeElement)) focusContent()
+    } else {
+      play('move')
+      // Opening from the keyboard: the menu moves focus to the current section.
+      document.documentElement.dataset.input = 'keyboard'
+      setMenuOpen(true)
+    }
+  }
+  useKeys(
+    { q: () => switchSection(-1), Q: () => switchSection(-1), e: () => switchSection(1), E: () => switchSection(1), m: toggleMenu, M: toggleMenu },
+    !celebration,
+  )
+
   useKeys(
     { Escape: back },
     !celebration && (route.kind === 'mission' || route.kind === 'briefing-room' || (route.kind === 'lesson' && !!fromMission)),
@@ -178,9 +226,19 @@ export default function App() {
 
   return (
     <div className={`shell is-${route.kind}`}>
-      <IconRail items={railItems(lessonId)} active={sectionOf(route)} rank={stats.rank} />
+      <a
+        href="#main"
+        className="skip-link display"
+        onClick={(e) => {
+          e.preventDefault()
+          focusContent()
+        }}
+      >
+        Skip to content
+      </a>
+      <IconRail items={items} active={sectionOf(route)} rank={stats.rank} open={menuOpen} setOpen={setMenuOpen} />
 
-      <div className="shell-body">
+      <div className="shell-body" id="main">
         <div className="top-cluster">
           <RankBadge rank={stats.rank} compact />
           <SyncStatus sync={sync} />
@@ -242,7 +300,7 @@ export default function App() {
         )}
       </div>
 
-      <HintBar hints={hintsFor[route.kind]} />
+      <HintBar global={globalHints} hints={hintsFor[route.kind]} />
       {celebration && <CompleteOverlay celebration={celebration} dismiss={() => setCelebration(null)} />}
     </div>
   )

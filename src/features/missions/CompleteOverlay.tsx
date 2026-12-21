@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useFocusTrap } from '../../hooks/useFocusTrap'
 import type { Mission } from '../../content/build'
 import { useKeys } from '../../hooks/useKeys'
 import type { Rank } from '../../rank'
@@ -32,10 +33,12 @@ export function CompleteOverlay({ celebration: c, dismiss }: { celebration: Cele
     return () => cancelAnimationFrame(raf)
   }, [gained, rankedUp])
 
+  const root = useRef<HTMLDivElement>(null)
+  useFocusTrap(root)
   useKeys({ Escape: dismiss, Enter: dismiss })
 
   return (
-    <div className="mc" role="dialog" aria-modal="true" aria-label="Mission complete" onClick={dismiss}>
+    <div className="mc" ref={root} role="dialog" aria-modal="true" aria-label="Mission complete" onClick={dismiss}>
       <HudFrame className="mc-card">
         <div className="mc-meta display">{missionLook(c.mission).codename} · Extraction confirmed</div>
         <div className="mc-title display">Mission complete</div>
