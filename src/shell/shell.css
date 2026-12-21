@@ -526,6 +526,9 @@
   .rail.is-open li:nth-child(4) .rail-label {
     animation-delay: 0.2s;
   }
+  .rail.is-open li:nth-child(5) .rail-label {
+    animation-delay: 0.24s;
+  }
   .rail.is-open .rail-item.is-active:not(.is-focus) {
     color: var(--accent);
   }
@@ -647,7 +650,9 @@
     justify-content: space-around;
   }
   .rail-item {
-    width: 72px;
+    flex: 1 1 0;
+    width: auto;
+    max-width: 72px;
     height: var(--tabbar-h);
     grid-template-rows: 1fr auto;
     padding: 10px 0 8px;

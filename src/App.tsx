@@ -5,12 +5,13 @@ import { SyncStatus } from './components/SyncStatus'
 import { missionProgress, missions, resumeMission, type Mission } from './content/build'
 import { BriefingRoom } from './features/briefing-room/BriefingRoom'
 import { FieldManual } from './features/manual/FieldManual'
+import { Hub } from './features/hub/Hub'
 import { CompleteOverlay, type Celebration } from './features/missions/CompleteOverlay'
 import { MissionBriefing } from './features/missions/MissionBriefing'
 import { MissionSelect } from './features/missions/MissionSelect'
 import { useInputMode } from './hooks/useInputMode'
 import { useKeys } from './hooks/useKeys'
-import type { Progress } from './progress'
+import { hasProgress, type Progress } from './progress'
 import { href, parseRoute, sectionOf, type Route } from './router'
 import { HintBar, type Hint } from './shell/HintBar'
 import { IconRail } from './shell/IconRail'
@@ -26,6 +27,7 @@ import './shell/shell.css'
 import './features/missions/missions.css'
 import './features/briefing-room/briefing-room.css'
 import './features/drills/drills.css'
+import './features/hub/hub.css'
 import './theme/restyle.css'
 
 const STORE_KEY = 'swift-guide:v1'
@@ -40,6 +42,21 @@ function loadProgress(): Progress {
   return { completed: [], quiz: {} }
 }
 
+const isBareHash = (h: string) => h === '' || h === '#' || h === '#/'
+
+/**
+ * The URL to start on. A bare link opens the Home hub for someone new, and
+ * Mission Select (the old default) for anyone with progress. Uses replaceState
+ * so Back doesn't bounce off the redirect.
+ */
+function initialHash(): string {
+  const h = window.location.hash
+  if (!isBareHash(h) || hasProgress(loadProgress())) return h
+  const home = href.hub()
+  window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}${home}`)
+  return home
+}
+
 /** Remember where you were: the last mission and the last lesson opened. */
 function rememberRoute(p: Progress, r: Route): Progress {
   if (r.kind === 'mission' && p.buildLast !== r.id) return { ...p, buildLast: r.id }
@@ -51,6 +68,7 @@ const toggleIn = (list: string[] | undefined, id: string) =>
   (list ?? []).includes(id) ? (list ?? []).filter((x) => x !== id) : [...(list ?? []), id]
 
 const hintsFor: Record<Route['kind'], Hint[]> = {
+  hub: [{ key: '↵', label: 'Start' }],
   missions: [
     { key: '←↑↓→', label: 'Navigate' },
     { key: '↵', label: 'Deploy' },
@@ -85,7 +103,7 @@ const globalHints: Hint[] = [
 const modalOpen = () => !!document.querySelector('[role="dialog"]')
 
 export default function App() {
-  const [hash, setHash] = useState(window.location.hash)
+  const [hash, setHash] = useState(initialHash)
   const route = useMemo(() => parseRoute(hash), [hash])
   const [progress, setProgress] = useState<Progress>(() => rememberRoute(loadProgress(), parseRoute(window.location.hash)))
   const sync = useSync(progress, setProgress)
@@ -245,6 +263,18 @@ export default function App() {
           <SoundSettings prefs={soundPrefs} onChange={changeSound} />
         </div>
 
+        {route.kind === 'hub' && (
+          <div className="page">
+            <Hub
+              stats={stats}
+              started={hasProgress(progress)}
+              resume={resume}
+              progressOf={progressOf}
+              rail={items}
+              navigate={navigate}
+            />
+          </div>
+        )}
         {route.kind === 'missions' && (
           <div className="page">
             <MissionSelect

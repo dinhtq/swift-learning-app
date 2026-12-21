@@ -8,17 +8,19 @@ import { missions } from './content/build'
  * Old links keep working: `#/build/...`, `#/flash-cards` and `#/<lessonId>`.
  */
 export type Route =
+  | { kind: 'hub' }
   | { kind: 'missions' }
   | { kind: 'mission'; id: string }
   | { kind: 'briefing-room' }
   | { kind: 'drills' }
   | { kind: 'lesson'; id: string }
 
-export type Section = 'missions' | 'manual' | 'drills' | 'briefing-room'
+export type Section = 'hub' | 'missions' | 'manual' | 'drills' | 'briefing-room'
 
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#\/?/, '')
   const [head, sub] = path.split('/')
+  if (head === 'home' || head === 'hub') return { kind: 'hub' }
   if (!head || head === 'build' || head === 'missions') {
     if (sub === 'strategy') return { kind: 'briefing-room' }
     if (sub && missions.some((m) => m.id === sub)) return { kind: 'mission', id: sub }
@@ -34,6 +36,7 @@ export const sectionOf = (r: Route): Section =>
   r.kind === 'mission' ? 'missions' : r.kind === 'lesson' ? 'manual' : r.kind
 
 export const href = {
+  hub: () => '#/home',
   missions: () => '#/build',
   mission: (id: string) => `#/build/${id}`,
   briefingRoom: () => '#/build/strategy',

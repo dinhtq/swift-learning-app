@@ -27,3 +27,14 @@ export interface Progress {
   /** Flash-card marks by card id. */
   cards?: Record<string, CardMark>
 }
+
+/** True once someone has done anything worth resuming: a lesson, a quiz answer, an objective, a mission or a card mark. */
+export function hasProgress(p: Progress): boolean {
+  return (
+    p.completed.length > 0 ||
+    Object.keys(p.quiz).length > 0 ||
+    (p.build?.length ?? 0) > 0 ||
+    (p.buildMissions?.length ?? 0) > 0 ||
+    Object.keys(p.cards ?? {}).length > 0
+  )
+}

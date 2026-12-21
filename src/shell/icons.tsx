@@ -2,6 +2,7 @@ import type { SVGProps } from 'react'
 
 /** Original line icons, 24×24, drawn with currentColor. Add one by adding a path. */
 const paths = {
+  home: 'M3 11.5 12 4l9 7.5M6 9.5V20h12V9.5M10 20v-6h4v6',
   crosshair: 'M12 2v5M12 17v5M2 12h5M17 12h5M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',
   manual: 'M4 4h7a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4ZM20 4h-5a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h5Z',
   drills: 'M7 3h12v14H7ZM4 6v15h12',

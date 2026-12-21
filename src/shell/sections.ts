@@ -10,6 +10,7 @@ export interface RailItem {
 
 /** The rail, top to bottom. Add a section here and it shows up in the rail and the phone tab bar. */
 export const railItems = (lastLessonId: string): RailItem[] => [
+  { id: 'hub', label: 'Home', icon: 'home', href: href.hub() },
   { id: 'missions', label: 'Missions', icon: 'crosshair', href: href.missions() },
   { id: 'manual', label: 'Field Manual', icon: 'manual', href: href.lesson(lastLessonId) },
   { id: 'drills', label: 'Drills', icon: 'drills', href: href.drills() },

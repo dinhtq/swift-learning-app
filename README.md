@@ -79,7 +79,7 @@ Then open the URL Vite prints (usually http://localhost:5173).
 
 ## 🧭 Architecture
 
-The app opens on **Mission Select**. Missions are the spine; the Field Manual (lessons), Drills (cards) and Briefing Room hang off them.
+A bare link opens the **Home hub** (`#/home`) for new visitors: what the project is, the end goal, how the sections fit together and your progress. Anyone with saved progress opens on **Mission Select** instead. Missions are the spine; the Field Manual (lessons), Drills (cards) and Briefing Room hang off them.
 
 ```text
   src/
@@ -89,6 +89,7 @@ The app opens on **Mission Select**. Missions are the spine; the Field Manual (l
   ├── shell/               rail, page header, hint bar, HUD frame, icons
   │   └── sections.ts      rail entries: add a section here
   ├── features/
+  │   ├── hub/             Home hub: pitch, objective, how it works, progress
   │   ├── missions/        Mission Select, Briefing, Mission Complete
   │   │   └── meta.ts      phases, codenames, icons (kept apart from content)
   │   ├── manual/          Field Manual (lessons)
